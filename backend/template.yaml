@@ -1,0 +1,47 @@
+# CloudFormationテンプレート形式バージョン
+AWSTemplateFormatVersion: '2010-09-09'
+# SAMの記述形式宣言
+Transform: AWS::Serverless-2016-10-31
+# テンプレート説明文
+Description: >
+  backend
+
+  Sample SAM Template for backend
+
+# Lambda関数の共通設定
+Globals:
+  Function:
+    # 3秒以内に処理が終わらなければタイムアウト
+    Timeout: 3
+
+# AWSリソース一覧
+Resources:
+  HelloWorldFunction:
+    # Lambda
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: hello_world/
+      # 実行ファイル・関数名
+      Handler: app.lambda_handler
+      Runtime: python3.12
+      Architectures:
+        - x86_64
+      Events:
+        HelloWorld:
+          # この宣言で、暗黙的にAPI Gatewayが作成される
+          Type: Api
+          Properties:
+            Path: /hello
+            Method: get
+
+Outputs:
+  # リソース構築後、CloudFormationのスタックのOutputs/ターミナルに出力される
+  HelloWorldApi:
+    Description: "API Gateway endpoint URL for Prod stage for Hello World function"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/Prod/hello/"
+  HelloWorldFunction:
+    Description: "Hello World Lambda Function ARN"
+    Value: !GetAtt HelloWorldFunction.Arn
+  HelloWorldFunctionIamRole:
+    Description: "Implicit IAM Role created for Hello World function"
+    Value: !GetAtt HelloWorldFunctionRole.Arn
