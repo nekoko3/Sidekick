@@ -8,6 +8,20 @@ Description: >
 
   Sample SAM Template for backend
 
+Parameters:
+  GoogleClientId:
+    Type: String
+    Description: Google OAuth client ID
+  GoogleClientSecretArn:
+    Type: String
+    Description: ARN of the Secrets Manager secret containing the Google OAuth client secret
+  CognitoDomainPrefix:
+    Type: String
+    Description: Unique Cognito domain prefix
+  FrontendCallbackUrl:
+    Type: String
+    Description: Frontend URL to return to after sign-in or sign-out
+
 # Lambda関数の共通設定
 Globals:
   Function:
@@ -16,8 +30,74 @@ Globals:
 
 # AWSリソース一覧
 Resources:
-  HelloWorldFunction:
-    # Lambda
+  # Cognito
+  # ユーザープール
+  SidekickUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: sidekick-user-pool
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+  # ログイン管理クライアント
+  SidekickUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    DependsOn: GoogleIdentityProvider
+    Properties:
+      ClientName: sidekick-web
+      UserPoolId: !Ref SidekickUserPool
+      GenerateSecret: false
+      SupportedIdentityProviders:
+        - COGNITO
+        - Google
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows:
+        # ログイン後にトークンを受け取る
+        - code
+      AllowedOAuthScopes:
+        - openid
+        - email
+        - profile
+      CallbackURLs:
+        - !Ref FrontendCallbackUrl
+      LogoutURLs:
+        - !Ref FrontendCallbackUrl
+  # Cognito -> Googleログイン依頼用
+  GoogleIdentityProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Properties:
+      UserPoolId: !Ref SidekickUserPool
+      ProviderName: Google
+      ProviderType: Google
+      ProviderDetails:
+        client_id: !Ref GoogleClientId
+        client_secret: !Sub "{{resolve:secretsmanager:${GoogleClientSecretArn}:SecretString}}"
+        authorize_scopes: email profile openid
+      AttributeMapping:
+        email: email
+  # Cognitoログインドメイン
+  SidekickUserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Ref CognitoDomainPrefix
+      UserPoolId: !Ref SidekickUserPool
+  # API Gateway
+  SidekickApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: "$default"
+      Auth:
+        DefaultAuthorizer: CognitoAuthorizer
+        Authorizers:
+          CognitoAuthorizer:
+            IdentitySource: "$request.header.Authorization"
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${SidekickUserPool}"
+              audience:
+                - !Ref SidekickUserPoolClient
+  # Lambda
+  SidekickFunction:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: hello_world/
@@ -28,20 +108,20 @@ Resources:
         - x86_64
       Events:
         HelloWorld:
-          # この宣言で、暗黙的にAPI Gatewayが作成される
-          Type: Api
+          Type: HttpApi
           Properties:
+            ApiId: SidekickApi
             Path: /hello
             Method: get
 
 Outputs:
   # リソース構築後、CloudFormationのスタックのOutputs/ターミナルに出力される
-  HelloWorldApi:
-    Description: "API Gateway endpoint URL for Prod stage for Hello World function"
-    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/Prod/hello/"
-  HelloWorldFunction:
-    Description: "Hello World Lambda Function ARN"
-    Value: !GetAtt HelloWorldFunction.Arn
-  HelloWorldFunctionIamRole:
-    Description: "Implicit IAM Role created for Hello World function"
-    Value: !GetAtt HelloWorldFunctionRole.Arn
+  SidekickApi:
+    Description: "API Gateway endpoint URL for Prod stage for Sidekick function"
+    Value: !Sub "https://${SidekickApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/hello"
+  SidekickFunction:
+    Description: "Sidekick Lambda Function ARN"
+    Value: !GetAtt SidekickFunction.Arn
+  SidekickFunctionIamRole:
+    Description: "Implicit IAM Role created for Sidekick function"
+    Value: !GetAtt SidekickFunctionRole.Arn
