@@ -1,0 +1,174 @@
+# CloudFormationテンプレート形式バージョン
+AWSTemplateFormatVersion: '2010-09-09'
+# SAMの記述形式宣言
+Transform: AWS::Serverless-2016-10-31
+# テンプレート説明文
+Description: >
+  backend
+
+  Sample SAM Template for backend
+
+Parameters:
+  GoogleClientId:
+    Type: String
+    Description: "Googleログイン用OAuthクライアントID"
+  GoogleClientSecretArn:
+    Type: String
+    Description: "GoogleのOAuthクライアントシークレットを保存したSecrets ManagerのシークレットARN"
+  CognitoDomainPrefix:
+    Type: String
+    Description: "Cognitoのログイン用ドメイン接頭辞"
+  FrontendCallbackUrl:
+    Type: String
+    Description: "ログイン・ログアウト後に戻るフロントエンドURL"
+  FrontendOrigin:
+    Type: String
+    Description: "フロントエンドの配信元URL（パス・末尾のスラッシュなし）"
+
+# Lambda関数の共通設定
+Globals:
+  Function:
+    # 3秒以内に処理が終わらなければタイムアウト
+    Timeout: 3
+
+# AWSリソース一覧
+Resources:
+  # Cognito
+  # ユーザープール
+  SidekickUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: sidekick-user-pool
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+  # ログイン管理クライアント
+  SidekickUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    DependsOn: GoogleIdentityProvider
+    Properties:
+      ClientName: sidekick-web
+      UserPoolId: !Ref SidekickUserPool
+      GenerateSecret: false
+      SupportedIdentityProviders:
+        - COGNITO
+        - Google
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows:
+        # ログイン後にトークンを受け取る
+        - code
+      AllowedOAuthScopes:
+        - openid
+        - email
+        - profile
+      CallbackURLs:
+        - !Ref FrontendCallbackUrl
+      LogoutURLs:
+        - !Ref FrontendCallbackUrl
+  # Cognito -> Googleログイン依頼用
+  GoogleIdentityProvider:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Properties:
+      UserPoolId: !Ref SidekickUserPool
+      ProviderName: Google
+      ProviderType: Google
+      ProviderDetails:
+        client_id: !Ref GoogleClientId
+        client_secret: !Sub "{{resolve:secretsmanager:${GoogleClientSecretArn}:SecretString}}"
+        authorize_scopes: email profile openid
+      AttributeMapping:
+        email: email
+  # Cognitoログインドメイン
+  SidekickUserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Ref CognitoDomainPrefix
+      UserPoolId: !Ref SidekickUserPool
+  # API Gateway
+  SidekickApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: "$default"
+      # CORS設定
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref FrontendOrigin
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+        AllowMethods:
+          - GET
+          - POST
+          - DELETE
+          - OPTIONS
+      Auth:
+        DefaultAuthorizer: CognitoAuthorizer
+        Authorizers:
+          CognitoAuthorizer:
+            IdentitySource: "$request.header.Authorization"
+            JwtConfiguration:
+              issuer: !Sub "https://cognito-idp.${AWS::Region}.amazonaws.com/${SidekickUserPool}"
+              audience:
+                - !Ref SidekickUserPoolClient
+  # Lambda
+  SidekickFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: hello_world/
+      # 実行ファイル・関数名
+      Handler: app.lambda_handler
+      Runtime: python3.12
+      Architectures:
+        - x86_64
+      # DynamoDBのテーブル名を渡す
+      Environment:
+        Variables:
+          TASKS_TABLE_NAME: !Ref SidekickTasksTable
+      # DBデータ操作権限
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SidekickTasksTable
+      Events:
+        HelloWorld:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SidekickApi
+            Path: /hello
+            Method: get
+  # DynamoDB
+  SidekickTasksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: taskKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: taskKey
+          KeyType: RANGE
+
+Outputs:
+  # リソース構築後、CloudFormationのスタックのOutputs/ターミナルに出力される
+  SidekickApi:
+    Description: "認証付きの動作確認用APIのURL"
+    Value: !Sub "https://${SidekickApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/hello"
+  SidekickFunction:
+    Description: "SidekickのLambda関数ARN"
+    Value: !GetAtt SidekickFunction.Arn
+  SidekickFunctionIamRole:
+    Description: "SAMが自動作成するLambda実行用IAMロールARN"
+    Value: !GetAtt SidekickFunctionRole.Arn
+  UserPoolId:
+    Description: "CognitoのユーザープールID"
+    Value: !Ref SidekickUserPool
+  UserPoolClientId:
+    Description: "フロントエンドが利用するCognitoクライアントID"
+    Value: !Ref SidekickUserPoolClient
+  CognitoLoginBaseUrl:
+    Description: "Cognitoのログイン画面用ベースURL"
+    Value: !Sub "https://${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com"
