@@ -11,16 +11,19 @@ Description: >
 Parameters:
   GoogleClientId:
     Type: String
-    Description: Google OAuth client ID
+    Description: "Googleログイン用OAuthクライアントID"
   GoogleClientSecretArn:
     Type: String
-    Description: ARN of the Secrets Manager secret containing the Google OAuth client secret
+    Description: "GoogleのOAuthクライアントシークレットを保存したSecrets ManagerのシークレットARN"
   CognitoDomainPrefix:
     Type: String
-    Description: Unique Cognito domain prefix
+    Description: "Cognitoのログイン用ドメイン接頭辞"
   FrontendCallbackUrl:
     Type: String
-    Description: Frontend URL to return to after sign-in or sign-out
+    Description: "ログイン・ログアウト後に戻るフロントエンドURL"
+  FrontendOrigin:
+    Type: String
+    Description: "フロントエンドの配信元URL（パス・末尾のスラッシュなし）"
 
 # Lambda関数の共通設定
 Globals:
@@ -87,6 +90,18 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       StageName: "$default"
+      # CORS設定
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref FrontendOrigin
+        AllowHeaders:
+          - Authorization
+          - Content-Type
+        AllowMethods:
+          - GET
+          - POST
+          - DELETE
+          - OPTIONS
       Auth:
         DefaultAuthorizer: CognitoAuthorizer
         Authorizers:
@@ -106,22 +121,54 @@ Resources:
       Runtime: python3.12
       Architectures:
         - x86_64
+      # DynamoDBのテーブル名を渡す
+      Environment:
+        Variables:
+          TASKS_TABLE_NAME: !Ref SidekickTasksTable
+      # DBデータ操作権限
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SidekickTasksTable
       Events:
         HelloWorld:
           Type: HttpApi
           Properties:
-            ApiId: SidekickApi
+            ApiId: !Ref SidekickApi
             Path: /hello
             Method: get
+  # DynamoDB
+  SidekickTasksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: taskKey
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: taskKey
+          KeyType: RANGE
 
 Outputs:
   # リソース構築後、CloudFormationのスタックのOutputs/ターミナルに出力される
   SidekickApi:
-    Description: "API Gateway endpoint URL for Prod stage for Sidekick function"
+    Description: "認証付きの動作確認用APIのURL"
     Value: !Sub "https://${SidekickApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/hello"
   SidekickFunction:
-    Description: "Sidekick Lambda Function ARN"
+    Description: "SidekickのLambda関数ARN"
     Value: !GetAtt SidekickFunction.Arn
   SidekickFunctionIamRole:
-    Description: "Implicit IAM Role created for Sidekick function"
+    Description: "SAMが自動作成するLambda実行用IAMロールARN"
     Value: !GetAtt SidekickFunctionRole.Arn
+  UserPoolId:
+    Description: "CognitoのユーザープールID"
+    Value: !Ref SidekickUserPool
+  UserPoolClientId:
+    Description: "フロントエンドが利用するCognitoクライアントID"
+    Value: !Ref SidekickUserPoolClient
+  CognitoLoginBaseUrl:
+    Description: "Cognitoのログイン画面用ベースURL"
+    Value: !Sub "https://${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com"
