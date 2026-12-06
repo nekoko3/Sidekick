@@ -3,13 +3,20 @@ import styles from "./Input.module.css";
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
+  suffix?: React.ReactNode;
 };
 
-export const Input = ({ label, className, ...inputProps }: Props) => {
+export const Input = ({ label, suffix, className, ...inputProps }: Props) => {
   return (
     <label className={styles.wrapper}>
       <span className={styles.label}>{label}</span>
-      <input {...inputProps} className={`${styles.input} ${className ?? ""}`} />
+      <div className={styles.control}>
+        <input
+          {...inputProps}
+          className={`${styles.input} ${className ?? ""}`}
+        />
+        {suffix}
+      </div>
     </label>
   );
 };

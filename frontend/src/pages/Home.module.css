@@ -1,0 +1,19 @@
+.suffix {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.scheduled_time_input {
+  width: 128px;
+}
+
+.checkbox_wrapper {
+  align-self: flex-start;
+  margin-inline-start: 136px; /** Inputのラベル列 120px + gap 16px */
+}
+
+.button {
+  margin-top: 60px;
+  margin-bottom: 12px;
+}

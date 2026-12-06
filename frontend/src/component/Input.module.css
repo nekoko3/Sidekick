@@ -11,6 +11,12 @@
   font-size: 16px;
 }
 
+.control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .input {
   width: 100%;
   min-width: 0;
@@ -20,4 +26,8 @@
   font-size: 16px;
   border: 1px solid #e5e7eb;
   border-radius: 4px;
+}
+
+.input:focus {
+  outline: 2px solid var(--color-accent);
 }
