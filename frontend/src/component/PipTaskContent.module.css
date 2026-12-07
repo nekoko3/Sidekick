@@ -1,0 +1,14 @@
+.container {
+  margin: 8px;
+}
+
+.wrapper {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.task {
+  font-size: 24px;
+  font-weight: bold;
+}
