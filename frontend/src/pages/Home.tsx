@@ -89,10 +89,7 @@ export const Home = () => {
       {/* PiPウィンドウ表示 */}
       {pipWindow &&
         createPortal(
-          <PipTaskContent
-            task={task || "task name"}
-            scheduledTime={scheduledTime}
-          />,
+          <PipTaskContent task={task || "task name"} />,
           pipWindow.document.body,
         )}
     </>

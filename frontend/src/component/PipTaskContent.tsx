@@ -3,17 +3,19 @@ import styles from "./PipTaskContent.module.css";
 
 type Props = {
   task: string;
-  scheduledTime: number;
+  remainingTimer?: string;
 };
 
-export const PipTaskContent = ({ task }: Props) => {
+export const PipTaskContent = ({ task, remainingTimer }: Props) => {
   return (
     <div className={styles.container}>
       <div className={styles.wrapper}>
         <span className={styles.task} title={task}>
           {task}
         </span>
-        <span className={styles.remainingTime}>12:32</span>
+        {remainingTimer && (
+          <span className={styles.remainingTime}>{remainingTimer}</span>
+        )}
       </div>
       <div className={styles.buttonWrapper}>
         <IconButton type="flag" />
