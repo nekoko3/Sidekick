@@ -3,6 +3,7 @@ import styles from "./IconButton.module.css";
 import { BsFlagFill } from "react-icons/bs";
 import { BiStop } from "react-icons/bi";
 import { CgSandClock } from "react-icons/cg";
+import type { ButtonHTMLAttributes } from "react";
 
 /** アイコン定義 */
 const iconButtonConfig = {
@@ -35,15 +36,20 @@ type ButtonStyle = "fill" | "outline";
 type Props = {
   type: IconButtonType;
   buttonStyle?: ButtonStyle;
-  children?: React.ReactNode;
-};
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "buttonStyle">;
 
-export const IconButton = ({ type, buttonStyle = "fill", children }: Props) => {
+export const IconButton = ({
+  type,
+  buttonStyle = "fill",
+  className,
+  children,
+  ...buttonProps
+}: Props) => {
   const { Icon, size, color, label } = iconButtonConfig[type];
 
   return (
     <Button
-      className={`${styles.button} ${children ? styles.withText : ""}`}
+      className={`${styles.button} ${children ? styles.withText : ""} ${className}`}
       style={
         buttonStyle === "fill"
           ? {
@@ -58,6 +64,7 @@ export const IconButton = ({ type, buttonStyle = "fill", children }: Props) => {
             }
       }
       aria-label={label}
+      {...buttonProps}
     >
       <span className={styles.content}>
         <Icon size={size} aria-hidden="true" />
