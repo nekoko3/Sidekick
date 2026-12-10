@@ -71,7 +71,9 @@
   position: relative;
 }
 
-.buttonFlag {
+.row .buttonExtension,
+.row .buttonStop,
+.row .buttonFlag {
   height: 44px;
 }
 

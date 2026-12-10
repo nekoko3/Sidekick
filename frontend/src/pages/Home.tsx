@@ -4,13 +4,10 @@ import { Checkbox } from "../component/Checkbox";
 import { Input } from "../component/Input";
 import styles from "./Home.module.css";
 import { Button } from "../component/Button";
-import { PipTaskContent } from "../component/PipTaskContent";
-import { createPortal } from "react-dom";
-import { copyStylesToPip } from "../utils/copyStylesToPip";
+import { START } from "../RoutePath";
+import { useNavigate } from "react-router";
 
 export const Home = () => {
-  // PiPウィンドウ
-  const [pipWindow, setPipWindow] = useState<Window | null>(null);
   // タスク名
   const [task, setTask] = useState("");
   // 予定時間
@@ -18,33 +15,14 @@ export const Home = () => {
   // 小窓に残り時間を表示させるかどうか
   const [showTime, setShowTime] = useState(false);
 
+  // Navigate
+  const navigate = useNavigate();
+
   /** スタートボタン クリックイベントハンドラ */
-  const handleOnClickStartButton = useCallback(async () => {
-    const pip = window.documentPictureInPicture;
-    if (!pip) return;
-
-    try {
-      const openedPipWindow = await pip.requestWindow({
-        width: 240,
-        height: 88,
-      });
-      copyStylesToPip(openedPipWindow.document);
-      setPipWindow(openedPipWindow);
-
-      // PiPウィンドウを閉じる時、自分が開いた最新の小窓であれば閉じる(nullにする)
-      openedPipWindow.addEventListener(
-        "pagehide",
-        () => {
-          setPipWindow((current) =>
-            current === openedPipWindow ? null : current,
-          );
-        },
-        { once: true },
-      );
-    } catch (error) {
-      console.error("PiPウィンドウを開けませんでした", error);
-    }
-  }, []);
+  const handleOnClickStartButton = useCallback(() => {
+    //TODO varidate
+    navigate(START, { state: { task, scheduledTime, showTime } });
+  }, [navigate, scheduledTime, showTime, task]);
 
   return (
     <>
@@ -85,13 +63,6 @@ export const Home = () => {
           ログインすると記録が保存されます。ゲストの記録は30分で消えます。
         </span>
       </Card>
-
-      {/* PiPウィンドウ表示 */}
-      {pipWindow &&
-        createPortal(
-          <PipTaskContent task={task || "task name"} />,
-          pipWindow.document.body,
-        )}
     </>
   );
 };
