@@ -1,16 +1,12 @@
 import { Card } from "../component/Card";
-import { TbWindowMinimize } from "react-icons/tb";
-import styles from "./StartTask.module.css";
-import { IconButton } from "../component/IconButton";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { reasonOptions } from "../constants/reasonOption";
-import { Checkbox } from "../component/Checkbox";
-import { Button } from "../component/Button";
 import { useLocation } from "react-router";
 import { PipTaskContent } from "../component/PipTaskContent";
 import { createPortal } from "react-dom";
 import { copyStylesToPip } from "../utils/copyStylesToPip";
 import { addMinutes, differenceInSeconds } from "date-fns";
+import { CountdownView } from "../component/CountdownView";
+import { TimeupView } from "../component/TimeupView";
 
 export const StartTask = () => {
   const location = useLocation();
@@ -37,11 +33,14 @@ export const StartTask = () => {
   );
 
   // 残り時間
-  const remainingTime = useMemo(() => {
-    const diffSec = Math.max(0, differenceInSeconds(finishTime, now));
-    const minutes = String(Math.trunc(diffSec / 60)).padStart(2, "0");
-    const seconds = String(diffSec % 60).padStart(2, "0");
-    return `${minutes} : ${seconds}`;
+  const { mode, remainingTime } = useMemo(() => {
+    const diffSec = differenceInSeconds(finishTime, now);
+    const mode = diffSec <= 0 ? "timeup" : "countdown";
+
+    const totalSec = Math.abs(diffSec);
+    const minutes = String(Math.trunc(totalSec / 60)).padStart(2, "0");
+    const seconds = String(totalSec % 60).padStart(2, "0");
+    return { mode, remainingTime: `${minutes} : ${seconds}` };
   }, [finishTime, now]);
 
   // PiPウィンドウ
@@ -51,9 +50,6 @@ export const StartTask = () => {
   const handleOnClickExtensionButton = useCallback(() => {
     setFinishTime(addMinutes(finishTime, 5));
   }, [finishTime]);
-
-  // 脱線理由ポップオーバー表示
-  const [showReasonPopover, setShowReasonPopover] = useState(false);
 
   /** 小窓を開くリンク クリックイベントハンドラ */
   const handleOnClickLink = useCallback(async () => {
@@ -83,94 +79,23 @@ export const StartTask = () => {
     }
   }, []);
 
-  /** 脱線記録ボタン クリックイベントハンドラ */
-  const handleOnClickFlagButton = useCallback(() => {
-    setShowReasonPopover(!showReasonPopover);
-  }, [showReasonPopover]);
-
-  /** 脱線理由ポップオーバー キャンセルボタン クリックイベントハンドラ */
-  const handleOnClickPopoverCancelButton = useCallback(() => {
-    setShowReasonPopover(false);
-  }, []);
-
   return (
     <>
       <Card>
-        <h1>今、このタスクに取り組んでいます。</h1>
-        <div className={styles.row}>
-          <span className={styles.label}>タスク名</span>
-          <span className={styles.taskName}>{task}</span>
-          <button className={styles.link} onClick={handleOnClickLink}>
-            <TbWindowMinimize />
-            小窓を開く
-          </button>
-        </div>
-        <div className={styles.row}>
-          <span className={styles.label}>予定時間</span>
-          <div>
-            <span className={styles.label}>残り</span>
-            <span className={styles.time}>{remainingTime}</span>
-          </div>
-          <IconButton
-            type="extension"
-            buttonStyle="outline"
-            className={styles.buttonExtension}
-            onClick={handleOnClickExtensionButton}
-          >
-            +5分延長
-          </IconButton>
-          <IconButton
-            type="stop"
-            buttonStyle="outline"
-            className={styles.buttonStop}
-          >
-            タスクを終了
-          </IconButton>
-        </div>
-        <div className={styles.row}>
-          <span className={styles.label}>脱線記録</span>
-
-          <div className={styles.flagArea}>
-            <IconButton
-              type="flag"
-              className={styles.buttonFlag}
-              onClick={handleOnClickFlagButton}
-            >
-              脱線記録
-            </IconButton>
-            {showReasonPopover && (
-              <div className={styles.reasonPopover}>
-                <p>何で脱線した？</p>
-                <div className={styles.reasonOptions}>
-                  {reasonOptions.map(({ value, label }) => (
-                    <Checkbox
-                      key={value}
-                      id={value}
-                      label={label}
-                      value={value}
-                    />
-                  ))}
-                  <input type="text" className={styles.reasonInput} />
-                </div>
-
-                <div className={styles.buttonWrapper}>
-                  <button
-                    className={styles.cancelButton}
-                    onClick={handleOnClickPopoverCancelButton}
-                  >
-                    キャンセル
-                  </button>
-                  <Button className={styles.recordButton}>記録する</Button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <span className={styles.supplement}>
-            タスクの脱線に気づいたら押してください。
-          </span>
-          <p className={styles.recordNumber}>記録: 2回</p>
-        </div>
+        {mode === "countdown" ? (
+          <CountdownView
+            task={task}
+            remainingTime={remainingTime}
+            onClickLink={handleOnClickLink}
+            onClickExtension={handleOnClickExtensionButton}
+          />
+        ) : (
+          <TimeupView
+            task={task}
+            excessTime={remainingTime}
+            onClickExtension={handleOnClickExtensionButton}
+          />
+        )}
       </Card>
 
       {/* PiPウィンドウ表示 */}
