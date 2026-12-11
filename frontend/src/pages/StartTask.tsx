@@ -1,16 +1,31 @@
 import { Card } from "../component/Card";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router";
 import { PipTaskContent } from "../component/PipTaskContent";
 import { createPortal } from "react-dom";
 import { copyStylesToPip } from "../utils/copyStylesToPip";
 import { addMinutes, differenceInSeconds } from "date-fns";
 import { CountdownView } from "../component/CountdownView";
 import { TimeupView } from "../component/TimeupView";
+import { ACTIVE_TASK_KEY, type ActiveTask } from "../utils/localStorate";
+import { HOME } from "../RoutePath";
+import { Navigate } from "react-router";
 
 export const StartTask = () => {
-  const location = useLocation();
-  const { task, scheduledTime, showTime } = location.state ?? {};
+  // HOMEからの遷移前に保存したlocalStorageから情報取得
+  const [activeTask] = useState<ActiveTask | null>(() => {
+    try {
+      const saved = localStorage.getItem(ACTIVE_TASK_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const { task, showTime } = activeTask ?? {};
+
+  // 終了予定時間
+  const [finishTime, setFinishTime] = useState(() =>
+    activeTask ? new Date(activeTask.finishTime) : new Date(),
+  );
 
   // 現在時刻
   const [now, setNow] = useState(() => new Date());
@@ -25,12 +40,6 @@ export const StartTask = () => {
       clearInterval(timer);
     };
   }, []);
-
-  // 終了予定時間
-  // 画面遷移直後に計算しておく
-  const [finishTime, setFinishTime] = useState(() =>
-    addMinutes(now, scheduledTime),
-  );
 
   // 残り時間
   const { mode, remainingTime } = useMemo(() => {
@@ -48,8 +57,21 @@ export const StartTask = () => {
 
   // 延長ボタン クリックイベントハンドラ
   const handleOnClickExtensionButton = useCallback(() => {
-    setFinishTime(addMinutes(finishTime, 5));
-  }, [finishTime]);
+    if (!activeTask) return;
+
+    // 5分延長
+    const extendedFinishTime = addMinutes(finishTime, 5);
+
+    // localStorageにも保持
+    localStorage.setItem(
+      ACTIVE_TASK_KEY,
+      JSON.stringify({
+        ...activeTask,
+        finishTime: extendedFinishTime.toISOString(),
+      }),
+    );
+    setFinishTime(extendedFinishTime);
+  }, [activeTask, finishTime]);
 
   /** 小窓を開くリンク クリックイベントハンドラ */
   const handleOnClickLink = useCallback(async () => {
@@ -79,19 +101,22 @@ export const StartTask = () => {
     }
   }, []);
 
+  // localStorateから値を取得できなければHOMEに戻す
+  if (!activeTask) return <Navigate to={HOME} replace />;
+
   return (
     <>
       <Card>
         {mode === "countdown" ? (
           <CountdownView
-            task={task}
+            task={task ?? ""}
             remainingTime={remainingTime}
             onClickLink={handleOnClickLink}
             onClickExtension={handleOnClickExtensionButton}
           />
         ) : (
           <TimeupView
-            task={task}
+            task={task ?? ""}
             excessTime={remainingTime}
             onClickExtension={handleOnClickExtensionButton}
           />
@@ -102,7 +127,7 @@ export const StartTask = () => {
       {pipWindow &&
         createPortal(
           <PipTaskContent
-            task={task}
+            task={task ?? ""}
             remainingTimer={showTime ? remainingTime : undefined}
             onClickExtensionButton={handleOnClickExtensionButton}
           />,

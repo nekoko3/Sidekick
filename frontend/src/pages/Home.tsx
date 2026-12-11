@@ -6,6 +6,8 @@ import styles from "./Home.module.css";
 import { Button } from "../component/Button";
 import { START } from "../RoutePath";
 import { useNavigate } from "react-router";
+import { addMinutes } from "date-fns";
+import { ACTIVE_TASK_KEY } from "../utils/localStorate";
 
 export const Home = () => {
   // タスク名
@@ -20,7 +22,21 @@ export const Home = () => {
 
   /** スタートボタン クリックイベントハンドラ */
   const handleOnClickStartButton = useCallback(() => {
-    //TODO varidate
+    // TODO varidate
+
+    // localStorageにタスク情報を保持(ページリロード対策)
+    const startedAt = new Date();
+    const finishTime = addMinutes(startedAt, scheduledTime);
+    const activeTask = {
+      task,
+      scheduledTime,
+      showTime,
+      startedAt: startedAt.toISOString(),
+      finishTime: finishTime.toISOString(),
+    };
+    localStorage.setItem(ACTIVE_TASK_KEY, JSON.stringify(activeTask));
+
+    // タスク開始画面に遷移
     navigate(START, { state: { task, scheduledTime, showTime } });
   }, [navigate, scheduledTime, showTime, task]);
 
