@@ -1,0 +1,62 @@
+.row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  row-gap: 4px;
+  width: 100%;
+  max-width: 460px;
+  margin: 8px 0;
+}
+
+.label {
+  font-size: 16px;
+}
+
+.taskName {
+  /** rowの2列目から最後まで、1行目に配置 */
+  grid-column: 2 / -1;
+  grid-row: 1;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.time {
+  font-size: 24px;
+}
+
+.records {
+  width: 100%;
+  max-width: 320px;
+}
+
+.recordsLabel {
+  align-self: start;
+  padding-top: 4px;
+}
+
+.recordItem {
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 4px;
+}
+
+.tableRow {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+
+.tableRow.total {
+  padding: 0;
+  padding-top: 4px;
+  border: none;
+  font-weight: bold;
+}
+
+.otherText {
+  display: block;
+  color: var(--color-supplement-text);
+  margin-left: 1em;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
