@@ -9,6 +9,7 @@ import { TimeupView } from "../component/TimeupView";
 import { ACTIVE_TASK_KEY, type ActiveTask } from "../utils/localStorate";
 import { HOME } from "../RoutePath";
 import { Navigate } from "react-router";
+import type { TASK_MODE } from "../constants/taskMode";
 
 export const StartTask = () => {
   // HOMEからの遷移前に保存したlocalStorageから情報取得
@@ -44,7 +45,7 @@ export const StartTask = () => {
   // 残り時間
   const { mode, remainingTime } = useMemo(() => {
     const diffSec = differenceInSeconds(finishTime, now);
-    const mode = diffSec <= 0 ? "timeup" : "countdown";
+    const mode: TASK_MODE = diffSec <= 0 ? "timeup" : "countdown";
 
     const totalSec = Math.abs(diffSec);
     const minutes = String(Math.trunc(totalSec / 60)).padStart(2, "0");
@@ -128,6 +129,7 @@ export const StartTask = () => {
         createPortal(
           <PipTaskContent
             task={task ?? ""}
+            mode={mode}
             remainingTimer={showTime ? remainingTime : undefined}
             onClickExtensionButton={handleOnClickExtensionButton}
           />,
