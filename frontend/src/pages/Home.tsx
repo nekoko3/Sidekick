@@ -33,6 +33,7 @@ export const Home = () => {
       showTime,
       startedAt: startedAt.toISOString(),
       finishTime: finishTime.toISOString(),
+      records: [],
     };
     localStorage.setItem(ACTIVE_TASK_KEY, JSON.stringify(activeTask));
 

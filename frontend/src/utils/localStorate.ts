@@ -1,3 +1,5 @@
+import type { InputReasons } from "../constants/reasonOption";
+
 /** タスク情報保存キー */
 export const ACTIVE_TASK_KEY = "sidekick:activeTask";
 
@@ -8,4 +10,5 @@ export type ActiveTask = {
   showTime: boolean;
   startedAt: string;
   finishTime: string;
+  records: InputReasons[];
 };

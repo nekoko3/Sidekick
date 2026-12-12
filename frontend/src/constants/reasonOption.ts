@@ -5,4 +5,12 @@ export const reasonOptions = [
   { value: "tired", label: "疲れ" },
   { value: "thoughts", label: "考えごと" },
   { value: "other", label: "その他" },
-];
+] as const;
+
+export type ReasonValue = (typeof reasonOptions)[number]["value"];
+
+/** 入力形式 */
+export type InputReasons = {
+  reasons: Array<ReasonValue>;
+  othertext?: string;
+};

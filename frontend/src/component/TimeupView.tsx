@@ -2,14 +2,23 @@ import { useCallback, useState } from "react";
 import { IconButton } from "./IconButton";
 import { ReasonPopover } from "./ReasonPopover";
 import styles from "./TimeupView.module.css";
+import type { InputReasons } from "../constants/reasonOption";
 
 type Props = {
   task: string;
   excessTime: string;
+  recordsCount: number;
   onClickExtension: () => void;
+  onRecord: (form: InputReasons) => void;
 };
 
-export const TimeupView = ({ task, excessTime, onClickExtension }: Props) => {
+export const TimeupView = ({
+  task,
+  excessTime,
+  recordsCount,
+  onClickExtension,
+  onRecord,
+}: Props) => {
   // 脱線理由ポップオーバー表示
   const [showReasonPopover, setShowReasonPopover] = useState(false);
 
@@ -54,14 +63,19 @@ export const TimeupView = ({ task, excessTime, onClickExtension }: Props) => {
             脱線記録
           </IconButton>
           {showReasonPopover && (
-            <ReasonPopover onClickCancel={handleOnClickPopoverCancelButton} />
+            <ReasonPopover
+              onClickCancel={handleOnClickPopoverCancelButton}
+              onRecord={onRecord}
+            />
           )}
         </div>
 
         <span className={styles.supplement}>
           タスクの脱線に気づいたら押してください。
         </span>
-        <p className={styles.recordNumber}>記録: 2回</p>
+        {recordsCount > 0 && (
+          <p className={styles.recordNumber}>記録: {recordsCount}回</p>
+        )}
       </div>
       <div className={styles.stopArea}>
         <IconButton type="stop" className={styles.buttonStop}>

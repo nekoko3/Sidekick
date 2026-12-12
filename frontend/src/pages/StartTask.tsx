@@ -10,6 +10,7 @@ import { ACTIVE_TASK_KEY, type ActiveTask } from "../utils/localStorate";
 import { HOME } from "../RoutePath";
 import { Navigate } from "react-router";
 import type { TASK_MODE } from "../constants/taskMode";
+import type { InputReasons } from "../constants/reasonOption";
 
 export const StartTask = () => {
   // HOMEからの遷移前に保存したlocalStorageから情報取得
@@ -58,21 +59,11 @@ export const StartTask = () => {
 
   // 延長ボタン クリックイベントハンドラ
   const handleOnClickExtensionButton = useCallback(() => {
-    if (!activeTask) return;
-
     // 5分延長
     const extendedFinishTime = addMinutes(finishTime, 5);
 
-    // localStorageにも保持
-    localStorage.setItem(
-      ACTIVE_TASK_KEY,
-      JSON.stringify({
-        ...activeTask,
-        finishTime: extendedFinishTime.toISOString(),
-      }),
-    );
     setFinishTime(extendedFinishTime);
-  }, [activeTask, finishTime]);
+  }, [finishTime]);
 
   /** 小窓を開くリンク クリックイベントハンドラ */
   const handleOnClickLink = useCallback(async () => {
@@ -83,6 +74,7 @@ export const StartTask = () => {
       const openedPipWindow = await pip.requestWindow({
         width: 240,
         height: 88,
+        preferInitialWindowPlacement: true, // ユーザー操作に関わらず、必ず指定サイズで開き直す
       });
       copyStylesToPip(openedPipWindow.document);
       setPipWindow(openedPipWindow);
@@ -102,6 +94,33 @@ export const StartTask = () => {
     }
   }, []);
 
+  // 記録済み脱線一覧
+  const [records, setRecords] = useState<Array<InputReasons>>(
+    activeTask?.records ?? [],
+  );
+
+  /** 記録するボタン クリックイベントハンドラ */
+  const handleOnClickRecord = useCallback(
+    (form: InputReasons) => {
+      setRecords([...records, form]);
+    },
+    [records],
+  );
+
+  // 終了予定時間・脱線記録が変わったらlocalStorageに保存する
+  useEffect(() => {
+    if (!activeTask) return;
+
+    localStorage.setItem(
+      ACTIVE_TASK_KEY,
+      JSON.stringify({
+        ...activeTask,
+        finishTime: finishTime.toISOString(),
+        records,
+      }),
+    );
+  }, [activeTask, finishTime, records]);
+
   // localStorateから値を取得できなければHOMEに戻す
   if (!activeTask) return <Navigate to={HOME} replace />;
 
@@ -112,14 +131,18 @@ export const StartTask = () => {
           <CountdownView
             task={task ?? ""}
             remainingTime={remainingTime}
+            recordsCount={records.length}
             onClickLink={handleOnClickLink}
             onClickExtension={handleOnClickExtensionButton}
+            onRecord={handleOnClickRecord}
           />
         ) : (
           <TimeupView
             task={task ?? ""}
             excessTime={remainingTime}
+            recordsCount={records.length}
             onClickExtension={handleOnClickExtensionButton}
+            onRecord={handleOnClickRecord}
           />
         )}
       </Card>
@@ -128,10 +151,12 @@ export const StartTask = () => {
       {pipWindow &&
         createPortal(
           <PipTaskContent
+            pipWindow={pipWindow}
             task={task ?? ""}
             mode={mode}
             remainingTimer={showTime ? remainingTime : undefined}
             onClickExtensionButton={handleOnClickExtensionButton}
+            onRecord={handleOnClickRecord}
           />,
           pipWindow.document.body,
         )}
