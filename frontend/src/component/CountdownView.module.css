@@ -1,0 +1,93 @@
+.row {
+  display: grid;
+  grid-template-columns: 120px 180px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  row-gap: 4px;
+  width: 100%;
+  max-width: 600px;
+  margin: 8px 0;
+}
+
+.label {
+  font-size: 16px;
+}
+
+.taskName {
+  /** rowの2列目から最後まで、1行目に配置 */
+  grid-column: 2 / -1;
+  grid-row: 1;
+  font-size: 24px;
+  font-weight: bold;
+}
+
+.link {
+  /** rowの2列目2行目に配置 */
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--color-accent);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.time {
+  font-size: 24px;
+}
+
+.buttonExtension {
+  /** rowの3列目1行目に配置 */
+  grid-column: 3;
+  grid-row: 1;
+  max-width: 240px;
+  height: 44px;
+}
+
+.buttonStop {
+  /** rowの3列目2行目に配置 */
+  grid-column: 3;
+  grid-row: 2;
+  max-width: 240px;
+  height: 44px;
+}
+
+.flagArea {
+  display: grid;
+  /** rowの3列目1行目に配置 */
+  grid-column: 3;
+  grid-row: 1;
+  max-width: 240px;
+  position: relative;
+}
+
+.row .buttonExtension,
+.row .buttonStop,
+.row .buttonFlag {
+  height: 44px;
+}
+
+.supplement {
+  /** rowの3列目2行目に配置 */
+  grid-column: 3;
+  grid-row: 2;
+  color: var(--color-supplement-text);
+  font-size: 12px;
+}
+
+.recordNumber {
+  /** rowの3列目3行目に配置 */
+  grid-column: 3;
+  grid-row: 3;
+  margin: 0;
+}

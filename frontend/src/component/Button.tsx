@@ -3,9 +3,9 @@ import styles from "./Button.module.css";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement>;
 
-export const Button = ({ children, className, ...buttonPops }: Props) => {
+export const Button = ({ children, className, ...buttonProps }: Props) => {
   return (
-    <button {...buttonPops} className={`${styles.button} ${className ?? ""}`}>
+    <button {...buttonProps} className={`${styles.button} ${className ?? ""}`}>
       {children}
     </button>
   );

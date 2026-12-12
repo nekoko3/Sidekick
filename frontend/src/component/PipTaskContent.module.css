@@ -1,12 +1,13 @@
-.container {
-  margin: 8px;
-}
-
 .wrapper {
   display: grid;
+  padding: 8px;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 8px;
+}
+
+.wrapper.timeup {
+  background-color: var(--color-timeup);
 }
 
 .task {
@@ -19,11 +20,12 @@
 }
 
 .remainingTime {
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .buttonWrapper {
   display: flex;
   justify-content: space-between;
   margin-top: 16px;
+  padding: 0 8px;
 }
