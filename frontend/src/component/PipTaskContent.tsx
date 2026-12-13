@@ -11,7 +11,8 @@ type Props = {
   task: string;
   remainingTimer?: string;
   onClickExtensionButton: () => void;
-  onRecord: (form: InputReasons) => void;
+  onClickRecord: (form: InputReasons) => void;
+  onClickFinished: () => void;
 };
 
 export const PipTaskContent = ({
@@ -20,7 +21,8 @@ export const PipTaskContent = ({
   task,
   remainingTimer,
   onClickExtensionButton,
-  onRecord,
+  onClickRecord,
+  onClickFinished,
 }: Props) => {
   const isTimeup = useMemo(() => mode === "timeup", [mode]);
 
@@ -55,7 +57,7 @@ export const PipTaskContent = ({
   return showReason ? (
     <PiPReasonForm
       onClickCancel={handleOnCancelByReasonForm}
-      onRecord={onRecord}
+      onRecord={onClickRecord}
     />
   ) : (
     <div>
@@ -76,7 +78,11 @@ export const PipTaskContent = ({
           buttonStyle={isTimeup ? "outline" : "fill"}
           onClick={handleOnClickFlagButton}
         />
-        <IconButton type="stop" buttonStyle={isTimeup ? "fill" : "outline"} />
+        <IconButton
+          type="stop"
+          buttonStyle={isTimeup ? "fill" : "outline"}
+          onClick={onClickFinished}
+        />
         <IconButton
           type="extension"
           buttonStyle="outline"

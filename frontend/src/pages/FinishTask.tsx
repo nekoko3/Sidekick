@@ -1,11 +1,26 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Card } from "../component/Card";
 import styles from "./FinishTask.module.css";
-import { ACTIVE_TASK_KEY, type ActiveTask } from "../utils/localStorate";
+import { ACTIVE_TASK_KEY, type ActiveTask } from "../utils/localStorage";
 import { differenceInMinutes } from "date-fns";
 import { reasonOptions } from "../constants/reasonOption";
+import { Button } from "../component/Button";
+import { useNavigate } from "react-router";
+import { HOME } from "../RoutePath";
 
 export const FinishTask = () => {
+  // Navigate
+  const navigate = useNavigate();
+
+  // 次のタス開始ボタン クリックイベントハンドラ
+  const handleOnClickNextTask = useCallback(() => {
+    // ホームに戻る前にlocalStorageをリセット
+    localStorage.removeItem(ACTIVE_TASK_KEY);
+
+    // ホームに戻る
+    navigate(HOME);
+  }, [navigate]);
+
   // STARTからの遷移前に保存したlocalStorageから情報取得
   const [activeTask] = useState<ActiveTask | null>(() => {
     try {
@@ -22,8 +37,8 @@ export const FinishTask = () => {
     if (!activeTask) return 0;
 
     const startAt = new Date(activeTask.startedAt);
-    const finishAt = new Date(activeTask.finishTime);
-    return differenceInMinutes(finishAt, startAt);
+    const finishedAt = new Date(activeTask.finishedAt);
+    return differenceInMinutes(finishedAt, startAt);
   }, [activeTask]);
 
   /** 脱線理由を集計 */
@@ -116,6 +131,12 @@ export const FinishTask = () => {
           </div>
         )}
       </div>
+      <Button className={styles.nextTaskButton} onClick={handleOnClickNextTask}>
+        次のタスクを開始
+      </Button>
+      <span className="supplement-text">
+        ログインしていない場合、この記録は消えます。
+      </span>
     </Card>
   );
 };

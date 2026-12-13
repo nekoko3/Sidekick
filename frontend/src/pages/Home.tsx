@@ -7,7 +7,8 @@ import { Button } from "../component/Button";
 import { START } from "../RoutePath";
 import { useNavigate } from "react-router";
 import { addMinutes } from "date-fns";
-import { ACTIVE_TASK_KEY } from "../utils/localStorate";
+import { ACTIVE_TASK_KEY } from "../utils/localStorage";
+import { openTaskPiP } from "../utils/pip";
 
 export const Home = () => {
   // タスク名
@@ -21,7 +22,7 @@ export const Home = () => {
   const navigate = useNavigate();
 
   /** スタートボタン クリックイベントハンドラ */
-  const handleOnClickStartButton = useCallback(() => {
+  const handleOnClickStartButton = useCallback(async () => {
     // TODO varidate
 
     // localStorageにタスク情報を保持(ページリロード対策)
@@ -37,8 +38,15 @@ export const Home = () => {
     };
     localStorage.setItem(ACTIVE_TASK_KEY, JSON.stringify(activeTask));
 
+    // PiPを開く
+    try {
+      await openTaskPiP();
+    } catch (error) {
+      console.error("PiPウィンドウを開けませんでした", error);
+    }
+
     // タスク開始画面に遷移
-    navigate(START, { state: { task, scheduledTime, showTime } });
+    navigate(START);
   }, [navigate, scheduledTime, showTime, task]);
 
   return (

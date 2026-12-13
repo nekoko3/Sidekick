@@ -9,7 +9,8 @@ type Props = {
   excessTime: string;
   recordsCount: number;
   onClickExtension: () => void;
-  onRecord: (form: InputReasons) => void;
+  onClickRecord: (form: InputReasons) => void;
+  onClickFinished: () => void;
 };
 
 export const TimeupView = ({
@@ -17,7 +18,8 @@ export const TimeupView = ({
   excessTime,
   recordsCount,
   onClickExtension,
-  onRecord,
+  onClickRecord,
+  onClickFinished,
 }: Props) => {
   // 脱線理由ポップオーバー表示
   const [showReasonPopover, setShowReasonPopover] = useState(false);
@@ -65,7 +67,7 @@ export const TimeupView = ({
           {showReasonPopover && (
             <ReasonPopover
               onClickCancel={handleOnClickPopoverCancelButton}
-              onRecord={onRecord}
+              onRecord={onClickRecord}
             />
           )}
         </div>
@@ -78,7 +80,11 @@ export const TimeupView = ({
         )}
       </div>
       <div className={styles.stopArea}>
-        <IconButton type="stop" className={styles.buttonStop}>
+        <IconButton
+          type="stop"
+          className={styles.buttonStop}
+          onClick={onClickFinished}
+        >
           タスクを終了
         </IconButton>
       </div>

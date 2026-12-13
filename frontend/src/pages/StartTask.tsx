@@ -2,17 +2,20 @@ import { Card } from "../component/Card";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PipTaskContent } from "../component/PipTaskContent";
 import { createPortal } from "react-dom";
-import { copyStylesToPip } from "../utils/copyStylesToPip";
 import { addMinutes, differenceInSeconds } from "date-fns";
 import { CountdownView } from "../component/CountdownView";
 import { TimeupView } from "../component/TimeupView";
-import { ACTIVE_TASK_KEY, type ActiveTask } from "../utils/localStorate";
-import { HOME } from "../RoutePath";
-import { Navigate } from "react-router";
+import { ACTIVE_TASK_KEY, type ActiveTask } from "../utils/localStorage";
+import { FINISH, HOME } from "../RoutePath";
+import { Navigate, useNavigate } from "react-router";
 import type { TASK_MODE } from "../constants/taskMode";
 import type { InputReasons } from "../constants/reasonOption";
+import { openTaskPiP } from "../utils/pip";
 
 export const StartTask = () => {
+  // Navigate
+  const navigate = useNavigate();
+
   // HOMEからの遷移前に保存したlocalStorageから情報取得
   const [activeTask] = useState<ActiveTask | null>(() => {
     try {
@@ -55,7 +58,24 @@ export const StartTask = () => {
   }, [finishTime, now]);
 
   // PiPウィンドウ
-  const [pipWindow, setPipWindow] = useState<Window | null>(null);
+  const [pipWindow, setPipWindow] = useState<Window | null>(
+    window.documentPictureInPicture?.window ?? null,
+  );
+
+  useEffect(() => {
+    if (!pipWindow) return;
+
+    const handleClose = () => {
+      setPipWindow((crr) => (crr === pipWindow ? null : crr));
+    };
+
+    // PiPが閉じられたらstateのPiPウィンドウもnullにして描画を止める
+    pipWindow.addEventListener("pagehide", handleClose);
+
+    return () => {
+      pipWindow.removeEventListener("pagehide", handleClose);
+    };
+  }, [pipWindow]);
 
   // 延長ボタン クリックイベントハンドラ
   const handleOnClickExtensionButton = useCallback(() => {
@@ -71,24 +91,8 @@ export const StartTask = () => {
     if (!pip) return;
 
     try {
-      const openedPipWindow = await pip.requestWindow({
-        width: 240,
-        height: 88,
-        preferInitialWindowPlacement: true, // ユーザー操作に関わらず、必ず指定サイズで開き直す
-      });
-      copyStylesToPip(openedPipWindow.document);
+      const openedPipWindow = await openTaskPiP();
       setPipWindow(openedPipWindow);
-
-      // PiPウィンドウを閉じる時、自分が開いた最新の小窓であれば閉じる(nullにする)
-      openedPipWindow.addEventListener(
-        "pagehide",
-        () => {
-          setPipWindow((current) =>
-            current === openedPipWindow ? null : current,
-          );
-        },
-        { once: true },
-      );
     } catch (error) {
       console.error("PiPウィンドウを開けませんでした", error);
     }
@@ -106,6 +110,26 @@ export const StartTask = () => {
     },
     [records],
   );
+
+  /** タスク終了ボタン クリックイベントハンドラ */
+  const handleOnClickFinished = useCallback(() => {
+    if (!activeTask) return;
+
+    // localStorageにタスク完了時間を保持
+    const newActiveTask = {
+      ...activeTask,
+      finishedAt: new Date().toISOString(),
+      finishTime: finishTime.toISOString(),
+      records,
+    };
+    localStorage.setItem(ACTIVE_TASK_KEY, JSON.stringify(newActiveTask));
+
+    // PiPを閉じる
+    pipWindow?.close();
+
+    // タスク中には戻れないよう、replaceでタスク完了画面に遷移
+    navigate(FINISH, { replace: true });
+  }, [activeTask, finishTime, pipWindow, records, navigate]);
 
   // 終了予定時間・脱線記録が変わったらlocalStorageに保存する
   useEffect(() => {
@@ -134,7 +158,8 @@ export const StartTask = () => {
             recordsCount={records.length}
             onClickLink={handleOnClickLink}
             onClickExtension={handleOnClickExtensionButton}
-            onRecord={handleOnClickRecord}
+            onClickRecord={handleOnClickRecord}
+            onClickFinished={handleOnClickFinished}
           />
         ) : (
           <TimeupView
@@ -142,7 +167,8 @@ export const StartTask = () => {
             excessTime={remainingTime}
             recordsCount={records.length}
             onClickExtension={handleOnClickExtensionButton}
-            onRecord={handleOnClickRecord}
+            onClickRecord={handleOnClickRecord}
+            onClickFinished={handleOnClickFinished}
           />
         )}
       </Card>
@@ -156,7 +182,8 @@ export const StartTask = () => {
             mode={mode}
             remainingTimer={showTime ? remainingTime : undefined}
             onClickExtensionButton={handleOnClickExtensionButton}
-            onRecord={handleOnClickRecord}
+            onClickRecord={handleOnClickRecord}
+            onClickFinished={handleOnClickFinished}
           />,
           pipWindow.document.body,
         )}
