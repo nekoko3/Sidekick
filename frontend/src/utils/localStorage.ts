@@ -9,6 +9,7 @@ export type ActiveTask = {
   scheduledTime: number;
   showTime: boolean;
   startedAt: string;
-  finishTime: string;
+  finishTime: string; // 終了時間（予定）
+  finishedAt: string; // 終了時間（実績）
   records: InputReasons[];
 };

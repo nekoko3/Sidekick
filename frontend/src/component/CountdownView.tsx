@@ -11,7 +11,8 @@ type Props = {
   recordsCount: number;
   onClickLink: () => void;
   onClickExtension: () => void;
-  onRecord: (form: InputReasons) => void;
+  onClickRecord: (form: InputReasons) => void;
+  onClickFinished: () => void;
 };
 export const CountdownView = ({
   task,
@@ -19,7 +20,8 @@ export const CountdownView = ({
   recordsCount,
   onClickLink,
   onClickExtension,
-  onRecord,
+  onClickRecord,
+  onClickFinished,
 }: Props) => {
   // 脱線理由ポップオーバー表示
   const [showReasonPopover, setShowReasonPopover] = useState(false);
@@ -63,6 +65,7 @@ export const CountdownView = ({
           type="stop"
           buttonStyle="outline"
           className={styles.buttonStop}
+          onClick={onClickFinished}
         >
           タスクを終了
         </IconButton>
@@ -81,7 +84,7 @@ export const CountdownView = ({
           {showReasonPopover && (
             <ReasonPopover
               onClickCancel={handleOnClickPopoverCancelButton}
-              onRecord={onRecord}
+              onRecord={onClickRecord}
             />
           )}
         </div>
