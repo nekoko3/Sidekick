@@ -3,6 +3,7 @@ import { Card } from "../component/Card";
 import styles from "./FinishTask.module.css";
 import { ACTIVE_TASK_KEY, type ActiveTask } from "../utils/localStorate";
 import { differenceInMinutes } from "date-fns";
+import { reasonOptions } from "../constants/reasonOption";
 
 export const FinishTask = () => {
   // STARTからの遷移前に保存したlocalStorageから情報取得
@@ -29,18 +30,34 @@ export const FinishTask = () => {
   const totallingRecords = useMemo(() => {
     if (!records || records.length === 0) return { total: 0, detail: [] };
 
-    // return records.reduce((acc, { reasons }) => {
-    //   (acc[item.reasons] ?? []).push(reasons);
-    //   return acc;
-    // });
-    return {
-      total: 3,
-      detail: [
-        { label: "スマホ", count: 2 },
-        { label: "SNS・動画", count: 1 },
-        { label: "その他", count: 2, otherText: ["通知がきた", "ねこがきた"] },
-      ],
-    };
+    const total = records.length;
+
+    // reasonOptionsの並び順通りに集計
+    const detail = reasonOptions
+      .map((reason) => {
+        const count = records.filter(({ reasons }) =>
+          reasons.includes(reason.value),
+        ).length;
+
+        // その他にはotherTextも追加
+        if (reason.value === "other") {
+          // その他にチェックを入れている、もしくはコメントを入力しているものをその他に集計
+          const otherRecords = records.filter(
+            ({ reasons, othertext }) =>
+              reasons.includes("other") || !!othertext?.trim(),
+          );
+
+          const otherText = otherRecords
+            .map(({ othertext }) => (othertext ?? "").trim())
+            .filter((text) => text.length > 0);
+          return { label: reason.label, count: otherRecords.length, otherText };
+        }
+
+        return { label: reason.label, count };
+      })
+      .filter(({ count }) => count > 0);
+
+    return { total, detail };
   }, [records]);
 
   return (
