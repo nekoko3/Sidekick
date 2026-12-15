@@ -1,4 +1,4 @@
-import { Button } from "./Button";
+import { Button, type ButtonStyle } from "./Button";
 import styles from "./IconButton.module.css";
 import { BsFlagFill } from "react-icons/bs";
 import { BiStop } from "react-icons/bi";
@@ -29,9 +29,6 @@ const iconButtonConfig = {
 
 /** アイコンボタン種類 */
 type IconButtonType = keyof typeof iconButtonConfig;
-
-/** ボタンスタイル種類 */
-type ButtonStyle = "fill" | "outline";
 
 type Props = {
   type: IconButtonType;
