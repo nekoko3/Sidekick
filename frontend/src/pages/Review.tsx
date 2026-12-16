@@ -5,7 +5,8 @@ import { ja } from "date-fns/locale";
 import { BsFlagFill } from "react-icons/bs";
 import { BiChevronLeft, BiChevronRight } from "react-icons/bi";
 import type { ActiveTask } from "../utils/localStorage";
-import { reasonTotalling } from "../utils/reasonTotalling";
+import { getActualTime, reasonTotalling } from "../utils/reasonTotalling";
+import { minToHourMinString } from "../utils/datetime";
 
 export const Review = () => {
   const [date, setDate] = useState(new Date());
@@ -33,6 +34,7 @@ export const Review = () => {
           { reasons: ["phone"] },
           { reasons: ["phone"], othertext: "鳥が鳴いてた" },
           { reasons: ["sns-video"] },
+          { reasons: ["phone"] },
         ],
       },
       {
@@ -45,7 +47,17 @@ export const Review = () => {
         records: [
           { reasons: ["phone"], othertext: "ねこがきた" },
           { reasons: ["other"], othertext: "通知が来た" },
+          { reasons: ["other"] },
         ],
+      },
+      {
+        task: "タスクC",
+        scheduledTime: 25,
+        showTime: true,
+        startedAt: "2026-12-15T15:00:00.000Z",
+        finishTime: "2026-12-15T15:25:00.000Z",
+        finishedAt: "2026-12-15T15:25:00.000Z",
+        records: [{ reasons: ["other"] }],
       },
     ],
     [],
@@ -62,7 +74,41 @@ export const Review = () => {
       detail: totalling.detail.sort((a, b) => b.count - a.count),
     };
   }, [data]);
-  console.log(reasonsTotallingData);
+
+  /** タスクごとの集計 */
+  const tasksTotallingData = useMemo(() => {
+    const taskCount = data.length;
+    const sumActualTime = minToHourMinString(
+      data.reduce((acc, task) => acc + getActualTime(task), 0),
+    );
+    const sumFlagCount = data.flatMap((task) => task.records).length;
+    const summary = `タスク ${taskCount}件 ／ 合計 ${sumActualTime} ／ 脱線 ${sumFlagCount}回`;
+
+    const detail = data.map((task) => {
+      const actualTime = minToHourMinString(getActualTime(task));
+      const reasons = reasonTotalling(task.records)
+        .detail.map((reason) => {
+          if (
+            reason.value === "other" &&
+            reason.otherText &&
+            reason.otherText.length > 0
+          ) {
+            return `${reason.label}（${reason.otherText.map((text) => text).join("・")}）${reason.count}`;
+          } else {
+            return `${reason.label}${reason.count}`;
+          }
+        })
+        .join("／");
+      return {
+        task: task.task,
+        actualTime,
+        reasons,
+        reasonCount: task.records.length,
+      };
+    });
+    return { summary, detail };
+  }, [data]);
+  console.log(tasksTotallingData);
 
   return (
     <div className={styles.wrapper}>
@@ -118,7 +164,7 @@ export const Review = () => {
                       }}
                     />
                     <span className={styles.graphSummary}>
-                      {count}回 {rate}%
+                      {count}回 {Math.round(rate)}%
                     </span>
                   </div>
                   {label === "その他" &&
@@ -139,28 +185,23 @@ export const Review = () => {
         </div>
 
         <div className={styles.details}>
-          <p>タスク 2件 ／ 合計 2時間15分 ／ 脱線 5回</p>
+          <p>{tasksTotallingData.summary}</p>
           <details>
             <summary>タスク別の記録</summary>
             <div>
-              <div className={styles.detailItem}>
-                <span>タスクA</span>
-                <span>1時間50分</span>
-                <span className={styles.flag}>
-                  <BsFlagFill color="var(--color-flag)" />
-                  33回
-                </span>
-                <span>スマホ2／SNS・動画1</span>
-              </div>
-              <div className={styles.detailItem}>
-                <span>長めのタスクBBBBBBBBBBBBB</span>
-                <span>25分</span>
-                <span className={styles.flag}>
-                  <BsFlagFill color="var(--color-flag)" />
-                  2回
-                </span>
-                <span>スマホ1／その他(通知がきた)1</span>
-              </div>
+              {tasksTotallingData.detail.map((detail, index) => {
+                return (
+                  <div className={styles.detailItem} key={`task-${index}`}>
+                    <span>{detail.task}</span>
+                    <span>{detail.actualTime}</span>
+                    <span className={styles.flag}>
+                      <BsFlagFill color="var(--color-flag)" />
+                      {detail.reasonCount}回
+                    </span>
+                    <span>{detail.reasons}</span>
+                  </div>
+                );
+              })}
             </div>
           </details>
         </div>

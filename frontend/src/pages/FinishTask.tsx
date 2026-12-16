@@ -2,11 +2,11 @@ import { useCallback, useMemo, useState } from "react";
 import { Card } from "../component/Card";
 import styles from "./FinishTask.module.css";
 import { ACTIVE_TASK_KEY, type ActiveTask } from "../utils/localStorage";
-import { differenceInMinutes } from "date-fns";
 import { Button } from "../component/Button";
 import { useNavigate } from "react-router";
 import { HOME } from "../RoutePath";
-import { reasonTotalling } from "../utils/reasonTotalling";
+import { getActualTime, reasonTotalling } from "../utils/reasonTotalling";
+import { minToHourMinString } from "../utils/datetime";
 
 export const FinishTask = () => {
   // Navigate
@@ -33,13 +33,10 @@ export const FinishTask = () => {
   const { task, scheduledTime, records } = activeTask ?? {};
 
   /** 実際時間を計算 */
-  const actualTime = useMemo(() => {
-    if (!activeTask) return 0;
-
-    const startAt = new Date(activeTask.startedAt);
-    const finishedAt = new Date(activeTask.finishedAt);
-    return differenceInMinutes(finishedAt, startAt);
-  }, [activeTask]);
+  const actualTime = useMemo(
+    () => minToHourMinString(getActualTime(activeTask)),
+    [activeTask],
+  );
 
   /** 脱線理由を集計 */
   const totallingRecords = useMemo(
@@ -60,7 +57,7 @@ export const FinishTask = () => {
           <span className={styles.label}>予定 </span>
           <span className={styles.time}>{scheduledTime}分</span>
           <span className={styles.label}>／実際 </span>
-          <span className={styles.time}>{actualTime}分</span>
+          <span className={styles.time}>{actualTime}</span>
         </div>
       </div>
       <div className={styles.row}>
