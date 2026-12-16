@@ -4,7 +4,7 @@ import { Checkbox } from "../component/Checkbox";
 import { Input } from "../component/Input";
 import styles from "./Home.module.css";
 import { Button } from "../component/Button";
-import { START } from "../RoutePath";
+import { REVIEW, START } from "../RoutePath";
 import { useNavigate } from "react-router";
 import { addMinutes } from "date-fns";
 import { ACTIVE_TASK_KEY } from "../utils/localStorage";
@@ -49,6 +49,11 @@ export const Home = () => {
     navigate(START);
   }, [navigate, scheduledTime, showTime, task]);
 
+  /** 一日の振り返りボタン クリックイベントハンドラ */
+  const handleOnClickReviewButton = useCallback(() => {
+    navigate(REVIEW);
+  }, [navigate]);
+
   return (
     <>
       <Card>
@@ -87,6 +92,13 @@ export const Home = () => {
         <span className="supplement-text">
           ログインすると記録が保存されます。ゲストの記録は30分で消えます。
         </span>
+        <Button
+          buttonStyle="outline"
+          className={styles.reviewButton}
+          onClick={handleOnClickReviewButton}
+        >
+          一日の振り返り
+        </Button>
       </Card>
     </>
   );
