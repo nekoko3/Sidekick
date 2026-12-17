@@ -55,51 +55,49 @@ export const Home = () => {
   }, [navigate]);
 
   return (
-    <>
-      <Card>
-        <h1>今から何する？</h1>
-        <Input
-          label="タスク宣言"
-          placeholder="例: Sidekickを試す"
-          value={task}
-          onChange={(e) => setTask(e.target.value)}
+    <Card>
+      <h1>今から何する？</h1>
+      <Input
+        label="タスク宣言"
+        placeholder="例: Sidekickを試す"
+        value={task}
+        onChange={(e) => setTask(e.target.value)}
+      />
+      <Input
+        label="予定時間"
+        type="number"
+        min={1}
+        className={styles.scheduled_time_input}
+        suffix={
+          <div className={styles.suffix}>
+            <span>分</span>
+            <span className="supplement-text">※開始後に延長可能</span>
+          </div>
+        }
+        value={scheduledTime}
+        onChange={(e) => setScheduledTime(Number(e.target.value))}
+      />
+      <div className={styles.checkbox_wrapper}>
+        <Checkbox
+          id="show-time"
+          label="小窓に残り時間を表示"
+          checked={showTime}
+          onChange={(e) => setShowTime(e.currentTarget.checked)}
         />
-        <Input
-          label="予定時間"
-          type="number"
-          min={1}
-          className={styles.scheduled_time_input}
-          suffix={
-            <div className={styles.suffix}>
-              <span>分</span>
-              <span className="supplement-text">※開始後に延長可能</span>
-            </div>
-          }
-          value={scheduledTime}
-          onChange={(e) => setScheduledTime(Number(e.target.value))}
-        />
-        <div className={styles.checkbox_wrapper}>
-          <Checkbox
-            id="show-time"
-            label="小窓に残り時間を表示"
-            checked={showTime}
-            onChange={(e) => setShowTime(e.currentTarget.checked)}
-          />
-        </div>
-        <Button className={styles.button} onClick={handleOnClickStartButton}>
-          スタート
-        </Button>
-        <span className="supplement-text">
-          ログインすると記録が保存されます。ゲストの記録は30分で消えます。
-        </span>
-        <Button
-          buttonStyle="outline"
-          className={styles.reviewButton}
-          onClick={handleOnClickReviewButton}
-        >
-          一日の振り返り
-        </Button>
-      </Card>
-    </>
+      </div>
+      <Button className={styles.button} onClick={handleOnClickStartButton}>
+        スタート
+      </Button>
+      <span className="supplement-text">
+        ログインすると記録が保存されます。ゲストの記録は30分で消えます。
+      </span>
+      <Button
+        buttonStyle="outline"
+        className={styles.reviewButton}
+        onClick={handleOnClickReviewButton}
+      >
+        一日の振り返り
+      </Button>
+    </Card>
   );
 };
