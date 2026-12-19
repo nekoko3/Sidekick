@@ -6,6 +6,7 @@ import { Home } from "./pages/Home";
 import { StartTask } from "./pages/StartTask";
 import { FinishTask } from "./pages/FinishTask";
 import { Review } from "./pages/Review";
+import { Login } from "./pages/Login";
 
 function App() {
   return (
@@ -17,7 +18,7 @@ function App() {
           <Route path={START} element={<StartTask />} />
           <Route path={FINISH} element={<FinishTask />} />
           <Route path={REVIEW} element={<Review />} />
-          <Route path={LOGIN} element={<h1>ログイン画面</h1>} />
+          <Route path={LOGIN} element={<Login />} />
         </Routes>
       </main>
     </BrowserRouter>

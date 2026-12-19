@@ -1,3 +1,9 @@
+/** PiP対応ブラウザチェック */
+export const checkSupportPiP = () => {
+  const pip = window.documentPictureInPicture;
+  return !!pip;
+};
+
 /**
  * タスク用PiPを開く
  */

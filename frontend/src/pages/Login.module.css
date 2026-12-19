@@ -1,0 +1,88 @@
+.header {
+  display: flex;
+  gap: 80px;
+  align-items: center;
+}
+
+.header button,
+.noLoginLink {
+  background-color: transparent;
+  border: none;
+}
+
+.border {
+  width: 1px;
+  height: 23px;
+  background-color: #6e6e6e;
+}
+
+.selected {
+  border-bottom: 3px solid var(--color-accent);
+}
+
+.notSelected {
+  color: var(--color-supplement-text);
+  border: none;
+}
+
+.googleLogin {
+  margin: 24px;
+}
+
+.emailLogin {
+  display: block;
+  width: 80%;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin: 0;
+  color: var(--color-supplement-text);
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: #b0b0b0;
+}
+
+.input {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.buttonWrapper {
+  display: flex;
+  flex-direction: column;
+  margin-top: 36px;
+  gap: 24px;
+  align-items: center;
+}
+
+.loginButton {
+  width: 200px;
+}
+
+.noLogin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.noLoginLink {
+  color: var(--color-accent);
+}
+
+.registerPasswordSupplement {
+  margin-left: 0.5em;
+  color: var(--color-supplement-text);
+  font-size: 12px;
+}
