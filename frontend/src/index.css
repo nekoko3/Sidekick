@@ -35,3 +35,8 @@ input[type="number"]::-webkit-inner-spin-button {
   color: var(--color-supplement-text);
   font-size: 12px;
 }
+
+.error-text {
+  color: var(--color-danger);
+  font-size: 12px;
+}

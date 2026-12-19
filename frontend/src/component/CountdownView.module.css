@@ -41,6 +41,11 @@
 .link:hover {
   text-decoration: underline;
 }
+.notSupport {
+  /** rowの2列目2行目に配置 */
+  grid-column: 3;
+  grid-row: 2;
+}
 
 .time {
   font-size: 24px;

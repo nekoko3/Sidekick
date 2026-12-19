@@ -43,6 +43,15 @@ Resources:
         - email
       AutoVerifiedAttributes:
         - email
+      Policies:
+        PasswordPolicy:
+          # パスワードポリシー
+          # 8文字以上で、半角数字・記号必須。大文字小文字は必須としない
+          MinimumLength: 8
+          RequireNumbers: true
+          RequireSymbols: true
+          RequireUppercase: false
+          RequireLowercase: false
   # ログイン管理クライアント
   SidekickUserPoolClient:
     Type: AWS::Cognito::UserPoolClient

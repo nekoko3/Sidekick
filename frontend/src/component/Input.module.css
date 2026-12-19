@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: 120px minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
+  gap: 4px 16px;
   width: 100%;
   margin: 8px 0;
 }
@@ -30,4 +30,12 @@
 
 .input:focus {
   outline: 2px solid var(--color-accent);
+}
+
+.error {
+  outline: 1px solid var(--color-danger);
+}
+
+.errorMessage {
+  grid-column: 2;
 }

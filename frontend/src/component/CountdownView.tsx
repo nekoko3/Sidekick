@@ -1,9 +1,10 @@
 import { TbWindowMinimize } from "react-icons/tb";
 import { IconButton } from "./IconButton";
 import styles from "./CountdownView.module.css";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ReasonPopover } from "./ReasonPopover";
 import type { InputReasons } from "../constants/reasonOption";
+import { checkSupportPiP } from "../utils/pip";
 
 type Props = {
   task: string;
@@ -36,16 +37,25 @@ export const CountdownView = ({
     setShowReasonPopover(false);
   }, []);
 
+  /** ブラウザの小窓サポート状況 */
+  const supportPiP = useMemo(() => checkSupportPiP(), []);
+
   return (
     <>
       <h1>今、このタスクに取り組んでいます。</h1>
       <div className={styles.row}>
         <span className={styles.label}>タスク名</span>
         <span className={styles.taskName}>{task}</span>
-        <button className={styles.link} onClick={onClickLink}>
-          <TbWindowMinimize />
-          小窓を開く
-        </button>
+        {supportPiP ? (
+          <button className={styles.link} onClick={onClickLink}>
+            <TbWindowMinimize />
+            小窓を開く
+          </button>
+        ) : (
+          <span className={`error-text ${styles.notSupport}`}>
+            このブラウザーでは小窓を開けません。
+          </span>
+        )}
       </div>
       <div className={styles.row}>
         <span className={styles.label}>予定時間</span>
