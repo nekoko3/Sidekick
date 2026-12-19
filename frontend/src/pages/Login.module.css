@@ -80,3 +80,9 @@
 .noLoginLink {
   color: var(--color-accent);
 }
+
+.registerPasswordSupplement {
+  margin-left: 0.5em;
+  color: var(--color-supplement-text);
+  font-size: 12px;
+}

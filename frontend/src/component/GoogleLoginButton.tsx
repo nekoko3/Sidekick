@@ -1,6 +1,13 @@
+import { useMemo } from "react";
 import "./GoogleLoginButton.css";
 
-export const GoogleLoginButton = () => {
+type Props = {
+  type: "login" | "register";
+};
+
+export const GoogleLoginButton = ({ type }: Props) => {
+  const isRegister = useMemo(() => type === "register", [type]);
+
   return (
     <button className="gsi-material-button">
       <div className="gsi-material-button-state" />
@@ -32,8 +39,12 @@ export const GoogleLoginButton = () => {
             <path fill="none" d="M0 0h48v48H0z" />
           </svg>
         </div>
-        <span className="gsi-material-button-contents">Google でログイン</span>
-        <span style={{ display: "none" }}>Google でログイン</span>
+        <span className="gsi-material-button-contents">
+          Google で{isRegister ? "新規登録" : "ログイン"}
+        </span>
+        <span style={{ display: "none" }}>
+          Google で{isRegister ? "新規登録" : "ログイン"}
+        </span>
       </div>
     </button>
   );

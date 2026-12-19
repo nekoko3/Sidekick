@@ -2,7 +2,7 @@ import type { InputHTMLAttributes, ReactNode } from "react";
 import styles from "./VerticalInput.module.css";
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
-  label: string;
+  label: React.ReactNode;
   inputIcon?: ReactNode;
   onClickInputIcon?: () => void;
 };

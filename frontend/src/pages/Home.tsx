@@ -89,7 +89,9 @@ export const Home = () => {
         スタート
       </Button>
       <span className="supplement-text">
-        ログインすると記録が保存されます。ゲストの記録は30分で消えます。
+        ログインすると記録が保存されます。
+        <br />
+        ゲストの記録は1タスク分のみ保存されます。
       </span>
       <Button
         buttonStyle="outline"
