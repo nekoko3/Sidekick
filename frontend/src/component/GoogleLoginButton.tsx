@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import "./GoogleLoginButton.css";
 
 type Props = {
@@ -8,8 +8,13 @@ type Props = {
 export const GoogleLoginButton = ({ type }: Props) => {
   const isRegister = useMemo(() => type === "register", [type]);
 
+  /** Googleログイン画面に遷移 */
+  const handleOnClickButton = useCallback(() => {
+    window.location.href = "/auth/login";
+  }, []);
+
   return (
-    <button className="gsi-material-button">
+    <button className="gsi-material-button" onClick={handleOnClickButton}>
       <div className="gsi-material-button-state" />
       <div className="gsi-material-button-content-wrapper">
         <div className="gsi-material-button-icon">

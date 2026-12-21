@@ -73,6 +73,7 @@ Resources:
         - profile
       CallbackURLs:
         - !Ref FrontendCallbackUrl
+        - !Sub "${FrontendOrigin}/auth/callback"
       LogoutURLs:
         - !Ref FrontendCallbackUrl
   # Cognito -> Googleログイン依頼用
@@ -124,21 +125,58 @@ Resources:
   SidekickFunction:
     Type: AWS::Serverless::Function
     Properties:
-      CodeUri: hello_world/
+      CodeUri: sidekick_api/
       # 実行ファイル・関数名
       Handler: app.lambda_handler
       Runtime: python3.12
       Architectures:
         - x86_64
+      Timeout: 10
       # DynamoDBのテーブル名を渡す
       Environment:
         Variables:
+          AUTH_SESSIONS_TABLE_NAME: !Ref SidekickAuthSessionsTable
+          COGNITO_LOGIN_BASE_URL: !Sub "https://${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com"
+          COGNITO_CLIENT_ID: !Ref SidekickUserPoolClient
+          COGNITO_CALLBACK_URL: !Sub "${FrontendOrigin}/auth/callback"
           TASKS_TABLE_NAME: !Ref SidekickTasksTable
       # DBデータ操作権限
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref SidekickTasksTable
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+                - dynamodb:GetItem
+                - dynamodb:DeleteItem
+              Resource: !GetAtt SidekickAuthSessionsTable.Arn
       Events:
+        AuthLogin:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SidekickApi
+            Path: /auth/login
+            Method: get
+            Auth:
+              Authorizer: NONE
+        AuthCallback:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SidekickApi
+            Path: /auth/callback
+            Method: get
+            Auth:
+              Authorizer: NONE
+        AuthSession:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SidekickApi
+            Path: /auth/session
+            Method: get
+            Auth:
+              Authorizer: NONE
         HelloWorld:
           Type: HttpApi
           Properties:
@@ -160,6 +198,20 @@ Resources:
           KeyType: HASH
         - AttributeName: taskKey
           KeyType: RANGE
+  SidekickAuthSessionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: sessionId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: sessionId
+          KeyType: HASH
+      # 有効期限切れのログインを自動削除
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
 
 Outputs:
   # リソース構築後、CloudFormationのスタックのOutputs/ターミナルに出力される
