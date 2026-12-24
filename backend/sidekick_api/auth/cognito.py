@@ -40,3 +40,15 @@ def exchange_code_for_access_token(code: str, code_verifier: str) -> tuple[str, 
 
     result = response.json()
     return result["access_token"], result["expires_in"]
+
+
+# アクセストークンからユーザーIDを取得
+def fetch_user_id(access_token: str) -> str:
+    base_url = os.environ["COGNITO_LOGIN_BASE_URL"]
+    response = requests.get(
+        f"{base_url}/oauth2/userInfo",
+        headers={"Authorization": f"Bearer {access_token}"},
+        timeout=5,
+    )
+    response.raise_for_status()
+    return response.json()["sub"]

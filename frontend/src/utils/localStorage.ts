@@ -5,6 +5,7 @@ export const ACTIVE_TASK_KEY = "sidekick:activeTask";
 
 /** タスク情報型定義 */
 export type ActiveTask = {
+  taskId: string;
   task: string;
   scheduledTime: number;
   showTime: boolean;

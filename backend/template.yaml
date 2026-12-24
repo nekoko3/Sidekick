@@ -177,6 +177,15 @@ Resources:
             Method: get
             Auth:
               Authorizer: NONE
+        CreateTask:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SidekickApi
+            Path: /tasks
+            Method: post
+            Auth:
+              # Cookie認証をLambda内で行うため
+              Authorizer: NONE
         HelloWorld:
           Type: HttpApi
           Properties:

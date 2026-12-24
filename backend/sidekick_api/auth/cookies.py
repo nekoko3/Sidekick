@@ -1,7 +1,7 @@
 from http.cookies import CookieError, SimpleCookie
 
 LOGIN_COOKIE_NAME = "sidekick_login"
-SESSION_COOKIE_NAME = "sidekick_session"
+SESSION_ID_NAME = "sidekick_session"
 
 
 # Cookie取得処理

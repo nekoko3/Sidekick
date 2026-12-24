@@ -1,10 +1,12 @@
 import base64
 import hashlib
-import os
+from http.cookies import CookieError
 import secrets
 import time
-import boto3
+from auth.cognito import fetch_user_id
+from auth.cookies import SESSION_ID_NAME, get_cookie
 from botocore.exceptions import ClientError
+from util.dynamodb import get_table
 
 LOGIN_ATTEMPT_TTL_SECONDS = 600
 
@@ -19,7 +21,7 @@ def create_login_attempt() -> tuple[str, str, str]:
     digest = hashlib.sha256(code_verifier.encode("ascii")).digest()
     code_challenge = base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 
-    table = boto3.resource("dynamodb").Table(os.environ["AUTH_SESSIONS_TABLE_NAME"])
+    table = get_table("AUTH_SESSIONS_TABLE_NAME")
     table.put_item(
         Item={
             "sessionId": session_id,
@@ -36,7 +38,7 @@ def create_login_attempt() -> tuple[str, str, str]:
 
 # CognitoからのレスポンスのstateとDBのstateを比較、codeVerifierを返す
 def consume_login_attempt(session_id: str, state: str) -> str | None:
-    table = boto3.resource("dynamodb").Table(os.environ["AUTH_SESSIONS_TABLE_NAME"])
+    table = get_table("AUTH_SESSIONS_TABLE_NAME")
 
     try:
         result = table.delete_item(
@@ -61,7 +63,7 @@ def consume_login_attempt(session_id: str, state: str) -> str | None:
 # ログイン成功後のセッション作成、DB保存
 def create_authenticated_session(access_token: str, expires_in: int) -> str:
     session_id = secrets.token_urlsafe(32)
-    table = boto3.resource("dynamodb").Table(os.environ["AUTH_SESSIONS_TABLE_NAME"])
+    table = get_table("AUTH_SESSIONS_TABLE_NAME")
     table.put_item(
         Item={
             "sessionId": session_id,
@@ -77,7 +79,7 @@ def create_authenticated_session(access_token: str, expires_in: int) -> str:
 
 # セッションIDからアクセストークンを取得
 def get_session_access_token(session_id: str) -> str | None:
-    table = boto3.resource("dynamodb").Table(os.environ["AUTH_SESSIONS_TABLE_NAME"])
+    table = get_table("AUTH_SESSIONS_TABLE_NAME")
     item = table.get_item(Key={"sessionId": session_id}, ConsistentRead=True).get(
         "Item"
     )
@@ -91,3 +93,24 @@ def get_session_access_token(session_id: str) -> str | None:
         return None
 
     return item.get("access_token")
+
+
+# CookieからユーザーIDを取得
+def get_authenticated_user_id(event) -> str | None:
+    # CookieからsessionID取得
+    try:
+        cookie = get_cookie(event).get(SESSION_ID_NAME)
+    except CookieError:
+        return None
+
+    if cookie is None or not cookie.value:
+        return None
+    session_id = cookie.value
+
+    # sessionIDからアクセストークンを取得
+    access_token = get_session_access_token(session_id)
+    if not access_token:
+        return None
+
+    # アクセストークンからCognitoに問い合わせてユーザーIDを取得
+    return fetch_user_id(access_token)

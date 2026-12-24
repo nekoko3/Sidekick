@@ -2,23 +2,14 @@ import { Link } from "react-router";
 import styles from "./Header.module.css";
 import { HOME, LOGIN } from "../RoutePath";
 import { useEffect, useState } from "react";
+import { loadAuthSession } from "../api/authSession";
 
 export const Header = () => {
   /** ログイン状態 */
   const [isLogin, setIsLogin] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const loadAuthSession = async () => {
-      try {
-        const response = await fetch("/auth/session");
-        const data = await response.json();
-        setIsLogin(data["authenticated"]);
-      } catch {
-        setIsLogin(false);
-      }
-    };
-
-    loadAuthSession();
+    loadAuthSession().then((login) => setIsLogin(login));
   }, []);
 
   return (

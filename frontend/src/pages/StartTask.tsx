@@ -11,6 +11,9 @@ import { Navigate, useNavigate } from "react-router";
 import type { TASK_MODE } from "../constants/taskMode";
 import type { InputReasons } from "../constants/reasonOption";
 import { openTaskPiP } from "../utils/pip";
+import { loadAuthSession } from "../api/authSession";
+import { saveTasks } from "../api/tasks";
+import type { SAVE_STATUS_TYPE } from "./FinishTask";
 
 export const StartTask = () => {
   // Navigate
@@ -112,7 +115,7 @@ export const StartTask = () => {
   );
 
   /** タスク終了ボタン クリックイベントハンドラ */
-  const handleOnClickFinished = useCallback(() => {
+  const handleOnClickFinished = useCallback(async () => {
     if (!activeTask) return;
 
     // localStorageにタスク完了時間を保持
@@ -124,11 +127,22 @@ export const StartTask = () => {
     };
     localStorage.setItem(ACTIVE_TASK_KEY, JSON.stringify(newActiveTask));
 
+    // ログインしていればDBにも保存
+    let saveStatus: SAVE_STATUS_TYPE = "local-only";
+    const isLogin = await loadAuthSession();
+    if (isLogin) {
+      const result = await saveTasks(newActiveTask);
+      if (!result) {
+        console.error("タスクの保存に失敗しました");
+      }
+      saveStatus = result === true ? "saved" : "failed";
+    }
+
     // PiPを閉じる
     pipWindow?.close();
 
     // タスク中には戻れないよう、replaceでタスク完了画面に遷移
-    navigate(FINISH, { replace: true });
+    navigate(FINISH, { replace: true, state: saveStatus });
   }, [activeTask, finishTime, pipWindow, records, navigate]);
 
   // 終了予定時間・脱線記録が変わったらlocalStorageに保存する
