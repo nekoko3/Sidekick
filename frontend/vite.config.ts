@@ -9,7 +9,10 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     server: {
       proxy: SIDEKICK_API_ORIGIN
-        ? { "/auth": { target: SIDEKICK_API_ORIGIN, changeOrigin: true } }
+        ? {
+            "/auth": { target: SIDEKICK_API_ORIGIN, changeOrigin: true },
+            "/tasks": { target: SIDEKICK_API_ORIGIN, changeOrigin: true },
+          }
         : undefined,
     },
   };

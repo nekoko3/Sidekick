@@ -3,12 +3,22 @@ import { Card } from "../component/Card";
 import styles from "./FinishTask.module.css";
 import { ACTIVE_TASK_KEY, type ActiveTask } from "../utils/localStorage";
 import { Button } from "../component/Button";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { HOME } from "../RoutePath";
 import { getActualTime, reasonTotalling } from "../utils/reasonTotalling";
 import { minToHourMinString } from "../utils/datetime";
 
+/** タスク終了時のAPIデータ保存状態
+ * local-only: 未ログイン
+ * saved: ログイン済みでDB保存成功
+ * failed: ログイン済みだがDB保存失敗
+ */
+export type SAVE_STATUS_TYPE = "local-only" | "saved" | "failed";
+
 export const FinishTask = () => {
+  // タスク終了時のAPIデータ保存状態
+  const saveStatus: SAVE_STATUS_TYPE = useLocation().state;
+
   // Navigate
   const navigate = useNavigate();
 
@@ -103,9 +113,13 @@ export const FinishTask = () => {
       <Button className={styles.nextTaskButton} onClick={handleOnClickNextTask}>
         次のタスクを開始
       </Button>
-      <span className="supplement-text">
-        ログインしていない場合、この記録は消えます。
-      </span>
+      {saveStatus === "local-only" ? (
+        <span className="supplement-text">
+          ログインしていない場合、この記録は消えます。
+        </span>
+      ) : saveStatus === "failed" ? (
+        <span className="error-text">サーバーに保存できませんでした</span>
+      ) : undefined}
     </Card>
   );
 };

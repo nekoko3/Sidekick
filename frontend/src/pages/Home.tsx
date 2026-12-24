@@ -107,6 +107,7 @@ export const Home = () => {
     const startedAt = new Date();
     const finishTime = addMinutes(startedAt, scheduledTime);
     const activeTask = {
+      taskId: crypto.randomUUID(),
       task,
       scheduledTime,
       showTime,

@@ -24,6 +24,7 @@ export const Review = () => {
   const data: Array<ActiveTask> = useMemo(
     () => [
       {
+        taskId: "task-a",
         task: "タスクA",
         scheduledTime: 120,
         showTime: false,
@@ -38,6 +39,7 @@ export const Review = () => {
         ],
       },
       {
+        taskId: "task-b",
         task: "長めのタスクBBBBBBBBBBBBB",
         scheduledTime: 25,
         showTime: true,
@@ -51,6 +53,7 @@ export const Review = () => {
         ],
       },
       {
+        taskId: "task-c",
         task: "タスクC",
         scheduledTime: 25,
         showTime: true,

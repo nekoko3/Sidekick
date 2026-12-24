@@ -11,7 +11,7 @@ from auth.sessions import (
     get_session_access_token,
 )
 from auth.cognito import build_google_login_url, exchange_code_for_access_token
-from auth.cookies import get_cookie, LOGIN_COOKIE_NAME, SESSION_COOKIE_NAME
+from auth.cookies import get_cookie, LOGIN_COOKIE_NAME, SESSION_ID_NAME
 from auth.schemas import AuthCallbackQuery
 
 
@@ -69,7 +69,7 @@ def handle_auth_callback(event):
         "statusCode": 302,
         "headers": {**headers, "Location": "/"},
         "cookies": [
-            f"{SESSION_COOKIE_NAME}={session_id}; Max-Age={expires_in}; Path=/; HttpOnly; Secure; SameSite=Lax",
+            f"{SESSION_ID_NAME}={session_id}; Max-Age={expires_in}; Path=/; HttpOnly; Secure; SameSite=Lax",
             f"{LOGIN_COOKIE_NAME}=; Max-Age=0; Path=/auth/callback; HttpOnly; Secure; SameSite=Lax",
         ],
         "body": "",
@@ -80,7 +80,7 @@ def handle_auth_callback(event):
 def handle_auth_session(event):
     session_cookie = ""
     try:
-        session_cookie = get_cookie(event).get(SESSION_COOKIE_NAME)
+        session_cookie = get_cookie(event).get(SESSION_ID_NAME)
     except CookieError:
         session_cookie = None
 
