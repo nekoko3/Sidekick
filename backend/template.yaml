@@ -186,6 +186,14 @@ Resources:
             Auth:
               # Cookie認証をLambda内で行うため
               Authorizer: NONE
+        GetDailyTask:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SidekickApi
+            Path: /tasks
+            Method: get
+            Auth:
+              Authorizer: NONE
         HelloWorld:
           Type: HttpApi
           Properties:

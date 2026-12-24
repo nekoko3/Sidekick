@@ -1,12 +1,15 @@
 import json
 
 from zoneinfo import ZoneInfo
-from tasks.validation import check_validate_save_task
-from util.dynamodb import get_table
+from tasks.validation import (
+    check_validate_daily_tasks,
+    check_validate_save_task,
+)
+from util.dynamodb import get_daily_tasks, get_table
 
 
 # POST /tasks
-def handle_save_task(user_id: str, body: str):
+def handle_save_task(user_id: str, body: str | None):
     # bodyチェック
     if body is None:
         return build_response(400, "Request body is required")
@@ -55,6 +58,27 @@ def handle_save_task(user_id: str, body: str):
             "Cache-Control": "no-store",
         },
         "body": "",
+    }
+
+
+# GET /tasks
+def handle_get_daily_tasks(user_id: str, query: dict[str, str] | None):
+    # バリデーションチェック
+    try:
+        date = check_validate_daily_tasks(query)
+    except ValueError as error:
+        return build_response(400, str(error))
+
+    # 日付を指定してその日のタスクを取得
+    items = get_daily_tasks(user_id=user_id, date=date)
+
+    return {
+        "statusCode": 200,
+        "headers": {
+            "Content-Type": "application/json",
+            "Cache-Control": "no-store",
+        },
+        "body": json.dumps(items),
     }
 
 
