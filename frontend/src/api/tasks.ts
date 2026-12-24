@@ -1,5 +1,13 @@
 import type { ActiveTask } from "../utils/localStorage";
 
+export type Status = "success" | "unauthorized" | "error";
+
+/** 日時レビュー用タスク定義 */
+export type ReviewTask = Pick<
+  ActiveTask,
+  "taskId" | "task" | "startedAt" | "finishedAt" | "records"
+>;
+
 /** 1件のタスクをDB保存するAPI */
 export const saveTasks = async (task: ActiveTask) => {
   try {
@@ -11,5 +19,30 @@ export const saveTasks = async (task: ActiveTask) => {
     return response.ok;
   } catch {
     return false;
+  }
+};
+
+/** 1日分のタスク情報取得API */
+export const getDailyReviewTask = async (
+  date: string,
+): Promise<{ status: Status; tasks?: Array<ReviewTask> }> => {
+  try {
+    const response = await fetch(`/tasks?date=${date}`, {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    if (response.status === 401) {
+      return { status: "unauthorized" };
+    }
+    if (!response.ok) {
+      return { status: "error" };
+    }
+
+    const tasks: ReviewTask[] = await response.json();
+    return { status: "success", tasks };
+  } catch {
+    console.error("1日分のタスク取得に失敗しました");
+    return { status: "error" };
   }
 };

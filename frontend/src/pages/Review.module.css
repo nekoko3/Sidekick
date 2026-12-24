@@ -22,6 +22,17 @@
   font-weight: bold;
 }
 
+.errorTextWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+
+.errorTextButton {
+  width: 180px;
+}
+
 .content {
   width: 70%;
   max-width: 700px;

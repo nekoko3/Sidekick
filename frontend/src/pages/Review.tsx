@@ -1,15 +1,22 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "./Review.module.css";
 import { addDays, format } from "date-fns";
 import { ja } from "date-fns/locale";
 import { BsFlagFill } from "react-icons/bs";
 import { BiChevronLeft, BiChevronRight } from "react-icons/bi";
-import type { ActiveTask } from "../utils/localStorage";
 import { getActualTime, reasonTotalling } from "../utils/reasonTotalling";
 import { minToHourMinString } from "../utils/datetime";
+import { getDailyReviewTask, type ReviewTask, type Status } from "../api/tasks";
+import { Button } from "../component/Button";
+import { useNavigate } from "react-router";
+import { HOME, LOGIN } from "../RoutePath";
 
 export const Review = () => {
+  const navigate = useNavigate();
+
   const [date, setDate] = useState(new Date());
+  const [data, setData] = useState<Array<ReviewTask>>([]);
+  const [dataStatus, setDataStatus] = useState<Status | undefined>(undefined);
 
   /** 日付変更 クリックイベントハンドラ */
   const handleOnChangeDate = useCallback(
@@ -20,51 +27,15 @@ export const Review = () => {
     [date],
   );
 
-  /** TODO: モックデータ */
-  const data: Array<ActiveTask> = useMemo(
-    () => [
-      {
-        taskId: "task-a",
-        task: "タスクA",
-        scheduledTime: 120,
-        showTime: false,
-        startedAt: "2026-12-15T12:00:00.000Z",
-        finishTime: "2026-12-15T14:00:00.000Z",
-        finishedAt: "2026-12-15T13:50:00.000Z",
-        records: [
-          { reasons: ["phone"] },
-          { reasons: ["phone"], othertext: "鳥が鳴いてた" },
-          { reasons: ["sns-video"] },
-          { reasons: ["phone"] },
-        ],
-      },
-      {
-        taskId: "task-b",
-        task: "長めのタスクBBBBBBBBBBBBB",
-        scheduledTime: 25,
-        showTime: true,
-        startedAt: "2026-12-15T15:00:00.000Z",
-        finishTime: "2026-12-15T15:25:00.000Z",
-        finishedAt: "2026-12-15T15:25:00.000Z",
-        records: [
-          { reasons: ["phone"], othertext: "ねこがきた" },
-          { reasons: ["other"], othertext: "通知が来た" },
-          { reasons: ["other"] },
-        ],
-      },
-      {
-        taskId: "task-c",
-        task: "タスクC",
-        scheduledTime: 25,
-        showTime: true,
-        startedAt: "2026-12-15T15:00:00.000Z",
-        finishTime: "2026-12-15T15:25:00.000Z",
-        finishedAt: "2026-12-15T15:25:00.000Z",
-        records: [{ reasons: ["other"] }],
-      },
-    ],
-    [],
-  );
+  /** ログイン画面への遷移 */
+  const handleOnNavigateLogin = useCallback(() => {
+    navigate(LOGIN, { replace: true });
+  }, [navigate]);
+
+  /** ホーム画面への遷移 */
+  const handleOnNavigateHome = useCallback(() => {
+    navigate(HOME, { replace: true });
+  }, [navigate]);
 
   /** 脱線理由ごとの集計 */
   const reasonsTotallingData = useMemo(() => {
@@ -111,7 +82,28 @@ export const Review = () => {
     });
     return { summary, detail };
   }, [data]);
-  console.log(tasksTotallingData);
+
+  useEffect(() => {
+    let ignore = false;
+
+    // 1日分のタスクを取得
+    getDailyReviewTask(format(date, "yyyy-MM-dd")).then((response) => {
+      if (ignore) return;
+
+      setDataStatus(response.status);
+      if (response.status === "success" && response.tasks) {
+        setData(response.tasks);
+      }
+    });
+
+    return () => {
+      // 日付が変わったら次のuseEffectを実行する前にフラグをtrueにして画面更新しないようにする
+      // 日付の連打は止めず、画面更新だけ止める方針とする
+      ignore = true;
+      setDataStatus(undefined);
+      setData([]);
+    };
+  }, [date]);
 
   return (
     <div className={styles.wrapper}>
@@ -137,78 +129,106 @@ export const Review = () => {
           <BiChevronRight size={32} />
         </button>
       </div>
-      <div className={styles.content}>
-        {reasonsTotallingData.detail &&
-          reasonsTotallingData.detail.length > 0 && (
-            <div className={styles.summary}>
-              <p>今日いちばん多かった脱線は</p>
-              <span className={styles.most}>
-                <span className={styles.mostFlag}>
-                  {reasonsTotallingData.detail[0].label}
-                </span>
-                （{reasonsTotallingData.total}回中
-                {reasonsTotallingData.detail[0].count}回）
-              </span>
-            </div>
-          )}
-
-        <div className={styles.graphWrapper}>
-          {reasonsTotallingData.detail.map(
-            ({ count, label, value, otherText }, index) => {
-              const rate = (count / reasonsTotallingData.total) * 100;
-              return (
-                <div key={`graph-${value}`}>
-                  <div className={styles.graphItem}>
-                    <span>{label}</span>
-                    <div
-                      className={`${styles.bar} ${index === 0 ? styles.firstBar : ""}`}
-                      style={{
-                        width: `${rate}%`,
-                      }}
-                    />
-                    <span className={styles.graphSummary}>
-                      {count}回 {Math.round(rate)}%
-                    </span>
-                  </div>
-                  {label === "その他" &&
-                    otherText &&
-                    otherText.length > 0 &&
-                    otherText.map((text, i) => (
-                      <span
-                        key={`graph-otherText-${i}`}
-                        className={styles.otherText}
-                      >
-                        {text}
-                      </span>
-                    ))}
-                </div>
-              );
-            },
-          )}
+      {dataStatus === "unauthorized" ? (
+        <div className={styles.errorTextWrapper}>
+          <span className="error-text">
+            振り返りを見るにはログインしてください
+          </span>
+          <Button
+            className={styles.errorTextButton}
+            onClick={handleOnNavigateLogin}
+          >
+            ログイン
+          </Button>
         </div>
+      ) : dataStatus === "error" ? (
+        <div className={styles.errorTextWrapper}>
+          <span className="error-text">記録を取得できませんでした</span>
+          <Button
+            className={styles.errorTextButton}
+            onClick={handleOnNavigateHome}
+          >
+            タスク開始画面へ
+          </Button>
+        </div>
+      ) : dataStatus === undefined ? (
+        <></>
+      ) : data.length === 0 ? (
+        <span className="supplement-text ">この日の記録はありません</span>
+      ) : (
+        <div className={styles.content}>
+          {reasonsTotallingData.detail &&
+            reasonsTotallingData.detail.length > 0 && (
+              <div className={styles.summary}>
+                <p>今日いちばん多かった脱線は</p>
+                <span className={styles.most}>
+                  <span className={styles.mostFlag}>
+                    {reasonsTotallingData.detail[0].label}
+                  </span>
+                  （{reasonsTotallingData.total}回中
+                  {reasonsTotallingData.detail[0].count}回）
+                </span>
+              </div>
+            )}
 
-        <div className={styles.details}>
-          <p>{tasksTotallingData.summary}</p>
-          <details>
-            <summary>タスク別の記録</summary>
-            <div>
-              {tasksTotallingData.detail.map((detail, index) => {
+          <div className={styles.graphWrapper}>
+            {reasonsTotallingData.detail.map(
+              ({ count, label, value, otherText }, index) => {
+                const rate = (count / reasonsTotallingData.total) * 100;
                 return (
-                  <div className={styles.detailItem} key={`task-${index}`}>
-                    <span>{detail.task}</span>
-                    <span>{detail.actualTime}</span>
-                    <span className={styles.flag}>
-                      <BsFlagFill color="var(--color-flag)" />
-                      {detail.reasonCount}回
-                    </span>
-                    <span>{detail.reasons}</span>
+                  <div key={`graph-${value}`}>
+                    <div className={styles.graphItem}>
+                      <span>{label}</span>
+                      <div
+                        className={`${styles.bar} ${index === 0 ? styles.firstBar : ""}`}
+                        style={{
+                          width: `${rate}%`,
+                        }}
+                      />
+                      <span className={styles.graphSummary}>
+                        {count}回 {Math.round(rate)}%
+                      </span>
+                    </div>
+                    {label === "その他" &&
+                      otherText &&
+                      otherText.length > 0 &&
+                      otherText.map((text, i) => (
+                        <span
+                          key={`graph-otherText-${i}`}
+                          className={styles.otherText}
+                        >
+                          {text}
+                        </span>
+                      ))}
                   </div>
                 );
-              })}
-            </div>
-          </details>
+              },
+            )}
+          </div>
+
+          <div className={styles.details}>
+            <p>{tasksTotallingData.summary}</p>
+            <details>
+              <summary>タスク別の記録</summary>
+              <div>
+                {tasksTotallingData.detail.map((detail, index) => {
+                  return (
+                    <div className={styles.detailItem} key={`task-${index}`}>
+                      <span>{detail.task}</span>
+                      <span>{detail.actualTime}</span>
+                      <span className={styles.flag}>
+                        <BsFlagFill color="var(--color-flag)" />
+                        {detail.reasonCount}回
+                      </span>
+                      <span>{detail.reasons}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </details>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
