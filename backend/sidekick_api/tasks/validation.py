@@ -1,5 +1,5 @@
 from uuid import UUID
-from datetime import datetime
+from datetime import date, datetime
 
 REASON_VALUES = ("phone", "sns-video", "tired", "thoughts", "other")
 
@@ -25,7 +25,7 @@ def check_validate_save_task(data):
     # startedAt
     started_at_text = data.get("startedAt")
     if not isinstance(started_at_text, str):
-        raise ValueError("startedAt must be a detetime")
+        raise ValueError("startedAt must be a datetime")
 
     # datetimeに変換できるか
     try:
@@ -84,3 +84,23 @@ def check_validate_save_task(data):
         "finishedAt": finished_at,
         "records": records,
     }
+
+
+# 日次レビュー用リクエストパラメータチェック
+def check_validate_daily_tasks(query: dict[str, str] | None):
+    # queryチェック
+    if query is None:
+        raise ValueError("Query parameters are required")
+
+    # dateチェック
+    date_text = query.get("date")
+    if not date_text:
+        raise ValueError("The date query parameter is required")
+
+    if not isinstance(date_text, str):
+        raise ValueError("date must be a string")
+
+    try:
+        return date.fromisoformat(date_text)
+    except ValueError:
+        raise ValueError("date must be a valid calendar date")

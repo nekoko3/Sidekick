@@ -1,6 +1,7 @@
 import { differenceInMinutes } from "date-fns";
 import { reasonOptions, type InputReasons } from "../constants/reasonOption";
 import type { ActiveTask } from "./localStorage";
+import type { ReviewTask } from "../api/tasks";
 
 /** 脱線理由集計処理 */
 export const reasonTotalling = (records: InputReasons[]) => {
@@ -42,7 +43,7 @@ export const reasonTotalling = (records: InputReasons[]) => {
 };
 
 /** 実際かかった時間の計算 */
-export const getActualTime = (activeTask: ActiveTask | null) => {
+export const getActualTime = (activeTask: ActiveTask | ReviewTask | null) => {
   if (!activeTask) return 0;
 
   const startAt = new Date(activeTask.startedAt);

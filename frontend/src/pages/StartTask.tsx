@@ -11,7 +11,7 @@ import { Navigate, useNavigate } from "react-router";
 import type { TASK_MODE } from "../constants/taskMode";
 import type { InputReasons } from "../constants/reasonOption";
 import { openTaskPiP } from "../utils/pip";
-import { loadAuthSession } from "../api/authSession";
+import { loadAuthSession } from "../api/auth";
 import { saveTasks } from "../api/tasks";
 import type { SAVE_STATUS_TYPE } from "./FinishTask";
 

@@ -7,12 +7,18 @@ import { HOME } from "../RoutePath";
 import { AiFillEye, AiFillEyeInvisible } from "react-icons/ai";
 import { VerticalInput } from "../component/VerticalInput";
 import { GoogleLoginButton } from "../component/GoogleLoginButton";
+import { authConfirm, authSignUp, emailPasswordLogin } from "../api/auth";
 import {
-  validateEmailFormat,
-  validatePasswordFormat,
-  validateStringBrank,
-  validateStringLength,
-} from "../utils/validation";
+  EMAIL_MAX_LENGTH,
+  EMAIL_MIN_LENGTH,
+  loginValidate,
+  PASSWORD_MIN_LENGTH,
+  type ValiationError,
+} from "../utils/loginValidation";
+import {
+  CONFIRM_CODE_LENGTH,
+  confirmCodeValidation,
+} from "../utils/confirmCodeValidation";
 
 /** ログイン・新規登録タブ種別 */
 type LoginRegisterType = "login" | "register";
@@ -28,20 +34,6 @@ const buttonLabel = {
     noLoginLink: "登録せずに使う",
   },
 };
-
-type ValiationError = {
-  email?: string;
-  password?: string;
-  passwordConfirm?: string;
-};
-
-/** メールアドレス文字列長定義 */
-const EMAIL_MIN_LENGTH = 1;
-const EMAIL_MAX_LENGTH = 255;
-
-/** パスワード文字列長定義 */
-const PASSWORD_MIN_LENGTH = 8;
-const PASSWORD_MAX_LENGTH = 256;
 
 export const Login = () => {
   const navigate = useNavigate();
@@ -68,6 +60,11 @@ export const Login = () => {
   /** エラー情報 */
   const [error, setError] = useState<ValiationError>({});
 
+  /** 確認コード入力待ちかどうか */
+  const [isConfirmed, setIsConfirmed] = useState(false);
+  /** 確認コード 入力値 */
+  const [code, setCode] = useState("");
+
   /** ログイン・新規登録 切り替えハンドラ */
   const handleOnChangeType = useCallback((type: LoginRegisterType) => {
     setType(type);
@@ -77,6 +74,9 @@ export const Login = () => {
     // パスワード、パスワード（再）の入力値をリセットする（メールアドレスは引き継ぐ）
     setPassword("");
     setPasswordConfirm("");
+    // 確認コード周りもリセットする
+    setIsConfirmed(false);
+    setCode("");
     // エラーもリセット
     setError({});
   }, []);
@@ -91,135 +91,126 @@ export const Login = () => {
     setShowPasswordConfirm(!showPasswordConfirm);
   }, [showPasswordConfirm]);
 
-  /** メールアドレス/パスワード/パスワード（再）入力変更 イベントハンドラ */
+  /** メールアドレス/パスワード/パスワード（再）/確認コード 入力変更 イベントハンドラ */
   const handleOnChangeValue = useCallback(
-    (key: "email" | "password" | "passwordConfrim", value: string) => {
+    (key: "email" | "password" | "passwordConfrim" | "code", value: string) => {
       if (key === "email") setEmail(value);
       else if (key === "password") setPassword(value);
       else if (key === "passwordConfrim") setPasswordConfirm(value);
+      else if (key === "code") setCode(value);
     },
     [],
   );
 
-  /** バリデーションチェック */
+  /** メールアドレス・パスワード・パスワード（再）のバリデーションチェック */
   const validate = useCallback(() => {
-    let result = true;
-    setError({});
-
-    // メールアドレスチェック
-    if (!validateStringBrank(email)) {
-      // 空欄チェック
-      setError((state) => ({
-        ...state,
-        ...{ email: "メールアドレスを入力してください" },
-      }));
-      result = false;
-    } else if (
-      !validateStringLength(email, EMAIL_MIN_LENGTH, EMAIL_MAX_LENGTH)
-    ) {
-      // 文字列長チェック
-      setError((state) => ({
-        ...state,
-        ...{
-          email: `メールアドレスは${EMAIL_MIN_LENGTH}文字以上${EMAIL_MAX_LENGTH}以内で入力してください`,
-        },
-      }));
-      result = false;
-    } else if (!validateEmailFormat(email)) {
-      // メールアドレス形式チェック
-      setError((state) => ({
-        ...state,
-        ...{
-          email: "メールアドレスの形式で入力してください",
-        },
-      }));
-      result = false;
-    }
-
-    // パスワードチェック
-    if (!validateStringBrank(password)) {
-      // 空欄チェック
-      setError((state) => ({
-        ...state,
-        ...{ password: "パスワードを入力してください" },
-      }));
-      result = false;
-    } else if (isRegister) {
-      // 以下チェックは新規登録時のみ
-      if (
-        !validateStringLength(
-          password,
-          PASSWORD_MIN_LENGTH,
-          PASSWORD_MAX_LENGTH,
-          { notTrim: true },
-        )
-      ) {
-        // 文字列長チェック（空白を入れて文字数を超えないこと）
-        setError((state) => ({
-          ...state,
-          ...{
-            password: `パスワードは${PASSWORD_MIN_LENGTH}文字以上${PASSWORD_MAX_LENGTH}以内で入力してください`,
-          },
-        }));
-        result = false;
-      } else if (!validatePasswordFormat(password)) {
-        // パスワード形式チェック
-        setError((state) => ({
-          ...state,
-          ...{
-            password:
-              "パスワードは半角数字と半角記号をそれぞれ1文字以上含めてください",
-          },
-        }));
-        result = false;
-      }
-    }
-
-    // パスワード（再）チェック
-    if (isRegister) {
-      if (!validateStringBrank(passwordConfrim)) {
-        // 空欄チェック
-        setError((state) => ({
-          ...state,
-          ...{ passwordConfirm: "パスワード（再）を入力してください" },
-        }));
-        result = false;
-      } else if (
-        !validateStringLength(
-          passwordConfrim,
-          PASSWORD_MIN_LENGTH,
-          PASSWORD_MAX_LENGTH,
-          { notTrim: true },
-        )
-      ) {
-        // 文字列長チェック（空白を入れて文字数を超えないこと）
-        setError((state) => ({
-          ...state,
-          ...{
-            passwordConfirm: `パスワード（再）は${PASSWORD_MIN_LENGTH}文字以上${PASSWORD_MAX_LENGTH}以内で入力してください`,
-          },
-        }));
-        result = false;
-      } else if (password !== passwordConfrim) {
-        // 一致チェック
-        setError((state) => ({
-          ...state,
-          ...{
-            passwordConfirm: `パスワードと一致していません`,
-          },
-        }));
-        result = false;
-      }
-    }
-    return result;
+    const errors = loginValidate(isRegister, email, password, passwordConfrim);
+    setError(errors);
+    return Object.keys(errors).length === 0;
   }, [email, password, passwordConfrim, isRegister]);
 
   /** ログイン/登録ボタン クリックイベントハンドラ */
-  const handleOnClickButton = useCallback(() => {
+  const handleOnClickButton = useCallback(async () => {
     if (!validate()) return;
 
-    // TODO: 認証処理
-  }, [validate]);
+    if (isRegister) {
+      const confirmed = await authSignUp(email, password);
+      if (confirmed === null) {
+        // 失敗
+        setError({
+          ...error,
+          ...{
+            register:
+              "登録を確認できませんでした。すでに登録済みの場合はログインしてください。",
+          },
+        });
+        return;
+      }
+
+      if (confirmed === false) {
+        // 確認コード待ち
+        setPassword("");
+        setPasswordConfirm("");
+        setIsConfirmed(true);
+        return;
+      }
+
+      // 確認済み。ログイン画面に切り替える
+      setEmail("");
+      handleOnChangeType("login");
+      return;
+    }
+
+    // ログイン処理
+    const response = await emailPasswordLogin(email, password);
+    if (response.result === "error" && response.need_confirm === true) {
+      // 確認コード未入力
+      setPassword("");
+      setError({});
+      setIsConfirmed(true);
+    } else if (response.result === "error" && response.error) {
+      setError({ register: response.error });
+    } else if (response.result === "success") {
+      navigate(HOME);
+    }
+  }, [
+    email,
+    password,
+    error,
+    isRegister,
+    handleOnChangeType,
+    navigate,
+    validate,
+  ]);
+
+  /** 確認コード バリデーションチェック */
+  const validateConfirmCode = useCallback(() => {
+    const errors = confirmCodeValidation(code);
+    setError(errors);
+    return Object.keys(errors).length === 0;
+  }, [code]);
+
+  /** 確認コード送信ボタン クリックイベントハンドラ */
+  const handleSendConfirmButton = useCallback(async () => {
+    if (!validateConfirmCode()) return;
+
+    // 確認コード送信処理
+    const response = await authConfirm(email, code);
+    if (response.result === "error" && response.error) {
+      setError({ ...error, ...{ code: response.error } });
+    }
+
+    // 確認成功したらログインタブに戻す
+    if (response.result === "success") {
+      setEmail("");
+      setCode("");
+      setIsConfirmed(false);
+      handleOnChangeType("login");
+    }
+  }, [code, email, error, handleOnChangeType, validateConfirmCode]);
+
+  if (isConfirmed) {
+    // 確認コード入力レイアウト
+    return (
+      <Card>
+        <h2>メールアドレスの確認</h2>
+        <p>{email}に届いた確認コードを入力してください。</p>
+        <div className={styles.input}>
+          <VerticalInput
+            label="確認コード"
+            type="text"
+            inputMode="numeric"
+            minLength={CONFIRM_CODE_LENGTH}
+            maxLength={CONFIRM_CODE_LENGTH}
+            value={code}
+            errorMessage={error.code}
+            onChange={(e) => handleOnChangeValue("code", e.target.value)}
+          />
+          <Button onClick={handleSendConfirmButton}>送信</Button>
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -307,6 +298,9 @@ export const Login = () => {
         </div>
 
         <div className={styles.buttonWrapper}>
+          {error.register && (
+            <span className="error-text">{error.register}</span>
+          )}
           <Button className={styles.loginButton} onClick={handleOnClickButton}>
             {buttonLabel[type].button}
           </Button>
