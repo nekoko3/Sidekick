@@ -60,6 +60,11 @@ Resources:
       ClientName: sidekick-web
       UserPoolId: !Ref SidekickUserPool
       GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_CUSTOM_AUTH
       SupportedIdentityProviders:
         - COGNITO
         - Google
@@ -175,6 +180,30 @@ Resources:
             ApiId: !Ref SidekickApi
             Path: /auth/session
             Method: get
+            Auth:
+              Authorizer: NONE
+        AuthRegister:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SidekickApi
+            Path: /auth/register
+            Method: post
+            Auth:
+              Authorizer: NONE
+        AuthConfirm:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SidekickApi
+            Path: /auth/confirm
+            Method: post
+            Auth:
+              Authorizer: NONE
+        AuthEmailPassLogin:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SidekickApi
+            Path: /auth/login
+            Method: post
             Auth:
               Authorizer: NONE
         CreateTask:

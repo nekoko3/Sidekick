@@ -30,6 +30,11 @@ export const validateNumber = (value: number) => {
   return Number.isInteger(value);
 };
 
+/** 数字 数字だけで構成されているか */
+export const validateOnlyNumber = (value: string) => {
+  return /^[0-9]+$/.test(value);
+};
+
 /** 数字の上限下限チェック */
 export const validateNumberMinMax = (
   value: number,

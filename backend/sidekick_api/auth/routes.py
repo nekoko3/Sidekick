@@ -1,5 +1,7 @@
 import json
 from http.cookies import CookieError
+from botocore.exceptions import ClientError
+
 
 from requests.exceptions import RequestException
 
@@ -10,9 +12,20 @@ from auth.sessions import (
     create_authenticated_session,
     get_session_access_token,
 )
-from auth.cognito import build_google_login_url, exchange_code_for_access_token
+from auth.cognito import (
+    build_google_login_url,
+    confirm_sign_up,
+    exchange_code_for_access_token,
+    login,
+    sign_up,
+)
 from auth.cookies import get_cookie, LOGIN_COOKIE_NAME, SESSION_ID_NAME
 from auth.schemas import AuthCallbackQuery
+from auth.validation import (
+    check_validate_auth_confirm,
+    check_validate_auth_email_pass_login,
+    check_validate_auth_register,
+)
 
 
 # GET /auth/login
@@ -96,3 +109,96 @@ def handle_auth_session(event):
         },
         "body": json.dumps({"authenticated": authenticated}),
     }
+
+
+# POST /auth/register
+def handle_auth_register(event):
+    # バリデーションチェック
+    try:
+        data = check_validate_auth_register(event.get("body"))
+    except ValueError as error:
+        return build_response(400, str(error))
+
+    try:
+        # Cognitoに登録
+        confirmed = sign_up(data["email"], data["password"])
+    except ClientError as error:
+        # すでに登録済みの場合
+        if error.response["Error"]["Code"] == "UsernameExistsException":
+            return build_response(409, "Registration conflict")
+
+        return build_response(502, "Registration failed")
+
+    return build_response(200, json.dumps({"confirmed": confirmed}))
+
+
+# POST /auth/confirm
+def handle_auth_confirm(event):
+    # バリデーションチェック
+    try:
+        data = check_validate_auth_confirm(event.get("body"))
+    except ValueError as error:
+        return build_response(400, str(error))
+
+    try:
+        # Cognitoに登録
+        confirm_sign_up(data["email"], data["code"])
+    except ClientError as error:
+        if error.response["Error"]["Code"] == "CodeMismatchException":
+            # コード誤りの場合
+            return build_response(400, "Invalid confirmation code")
+        elif error.response["Error"]["Code"] == "ExpiredCodeException":
+            # コードの有効期限切れの場合
+            return build_response(400, "Expired code")
+
+        return build_response(502, "Registration failed")
+
+    return build_response(200, "")
+
+
+# POST /auth/login
+def handle_auth_email_pass_login(event):
+    # バリデーションチェック
+    try:
+        data = check_validate_auth_email_pass_login(event.get("body"))
+    except ValueError as error:
+        return build_response(400, str(error))
+
+    try:
+        # Cognitoでログイン
+        result = login(data["email"], data["password"])
+
+        # 追加認証が必要
+        if "AuthenticationResult" not in result:
+            return build_response(403, "Additional authentication required")
+
+        expires_in = result["AuthenticationResult"]["ExpiresIn"]
+        session_id = create_authenticated_session(
+            result["AuthenticationResult"]["AccessToken"], expires_in
+        )
+        return {
+            "statusCode": 200,
+            "headers": {
+                "Cache-Control": "no-store",
+                "Referrer-Policy": "no-referrer",
+            },
+            "cookies": [
+                f"{SESSION_ID_NAME}={session_id}; Max-Age={expires_in}; Path=/; HttpOnly; Secure; SameSite=Lax",
+            ],
+            "body": "",
+        }
+    except ClientError as error:
+        error_code = error.response["Error"]["Code"]
+        if error_code in ("NotAuthorizedException", "UserNotFoundException"):
+            # パスワード誤り、もしくはユーザーが見つからない場合
+            return build_response(401, "Invalid email or password")
+        elif error_code == "UserNotConfirmedException":
+            # 確認コード未入力の場合
+            return build_response(403, "Email confirmation required")
+
+        return build_response(502, "Login failed")
+
+
+# レスポンス生成
+def build_response(statusCode: int, body: str):
+    return {"statusCode": statusCode, "body": body}

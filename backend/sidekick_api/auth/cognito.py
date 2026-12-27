@@ -1,5 +1,6 @@
 import os
 import requests
+import boto3
 from urllib.parse import urlencode
 
 
@@ -52,3 +53,31 @@ def fetch_user_id(access_token: str) -> str:
     )
     response.raise_for_status()
     return response.json()["sub"]
+
+
+# メールアドレス・パスワードで新規登録
+def sign_up(email, password):
+    client = boto3.client("cognito-idp")
+    result = client.sign_up(
+        ClientId=os.environ["COGNITO_CLIENT_ID"], Username=email, Password=password
+    )
+    return result["UserConfirmed"]
+
+
+# 確認コード送信
+def confirm_sign_up(email: str, code: str) -> None:
+    client = boto3.client("cognito-idp")
+    client.confirm_sign_up(
+        ClientId=os.environ["COGNITO_CLIENT_ID"], Username=email, ConfirmationCode=code
+    )
+
+
+# メールアドレス・パスワードでのログイン
+def login(email, password):
+    client = boto3.client("cognito-idp")
+    result = client.initiate_auth(
+        ClientId=os.environ["COGNITO_CLIENT_ID"],
+        AuthFlow="USER_PASSWORD_AUTH",
+        AuthParameters={"USERNAME": email, "PASSWORD": password},
+    )
+    return result
