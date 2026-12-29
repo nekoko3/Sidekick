@@ -5,7 +5,7 @@ export const loadAuthSession = async () => {
     const data = await response.json();
     return data["authenticated"];
   } catch {
-    return false;
+    return undefined;
   }
 };
 

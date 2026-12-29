@@ -81,7 +81,7 @@ def handle_auth_callback(event):
     session_id = create_authenticated_session(access_token, expires_in)
     return {
         "statusCode": 302,
-        "headers": {**headers, "Location": "/"},
+        "headers": {**headers, "Location": "/login/complete"},
         "cookies": [
             f"{SESSION_ID_NAME}={session_id}; Max-Age={expires_in}; Path=/; HttpOnly; Secure; SameSite=Lax",
             f"{LOGIN_COOKIE_NAME}=; Max-Age=0; Path=/auth/callback; HttpOnly; Secure; SameSite=Lax",
