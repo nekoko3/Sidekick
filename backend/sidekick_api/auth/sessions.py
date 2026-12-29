@@ -114,3 +114,32 @@ def get_authenticated_user_id(event) -> str | None:
 
     # アクセストークンからCognitoに問い合わせてユーザーIDを取得
     return fetch_user_id(access_token)
+
+
+# セッションIDを削除する
+def delete_authenticated_session(event):
+    # CookieからsessionID取得
+    try:
+        cookie = get_cookie(event).get(SESSION_ID_NAME)
+    except CookieError:
+        return None
+
+    if cookie is None or not cookie.value:
+        return None
+    session_id = cookie.value
+
+    # sessionIDを削除
+    table = get_table("AUTH_SESSIONS_TABLE_NAME")
+    try:
+        table.delete_item(
+            Key={"sessionId": session_id},
+            ConditionExpression="#kind = :kind",
+            ExpressionAttributeNames={"#kind": "kind"},
+            ExpressionAttributeValues={":kind": "authenticated_session"},
+        )
+    except ClientError as error:
+        # 別タブですでにログアウト済みの場合
+        if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return None
+        # 上記以外はそのままraise
+        raise
