@@ -10,6 +10,7 @@ from auth.sessions import (
     create_login_attempt,
     consume_login_attempt,
     create_authenticated_session,
+    delete_authenticated_session,
     get_session_access_token,
 )
 from auth.cognito import (
@@ -197,6 +198,19 @@ def handle_auth_email_pass_login(event):
             return build_response(403, "Email confirmation required")
 
         return build_response(502, "Login failed")
+
+
+# POST /auth/logout
+def handle_auth_logout(event):
+    delete_authenticated_session(event)
+
+    return {
+        "statusCode": 204,
+        "cookies": [
+            f"{SESSION_ID_NAME}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax"
+        ],
+        "body": "",
+    }
 
 
 # レスポンス生成

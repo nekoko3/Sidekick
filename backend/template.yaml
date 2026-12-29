@@ -206,6 +206,14 @@ Resources:
             Method: post
             Auth:
               Authorizer: NONE
+        AuthLogout:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SidekickApi
+            Path: /auth/logout
+            Method: post
+            Auth:
+              Authorizer: NONE
         CreateTask:
           Type: HttpApi
           Properties:
@@ -223,12 +231,6 @@ Resources:
             Method: get
             Auth:
               Authorizer: NONE
-        HelloWorld:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SidekickApi
-            Path: /hello
-            Method: get
   # DynamoDB
   SidekickTasksTable:
     Type: AWS::DynamoDB::Table

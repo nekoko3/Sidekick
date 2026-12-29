@@ -87,3 +87,16 @@ export const emailPasswordLogin = async (email: string, password: string) => {
     return { result: "error", error };
   }
 };
+
+/** ログアウトAPI */
+export const logout = async () => {
+  try {
+    await fetch("/auth/logout", {
+      method: "POST",
+    });
+    return true;
+  } catch {
+    // 成功・失敗にかかわらず成功として振る舞う
+    return true;
+  }
+};

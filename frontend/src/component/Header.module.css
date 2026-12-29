@@ -15,3 +15,14 @@
   line-height: 48px;
   color: var(--color-accent);
 }
+
+.logoutButton {
+  background: none;
+  border: none;
+  font-size: 1rem;
+}
+
+.linkButton {
+  color: var(--color-text);
+  cursor: pointer;
+}
