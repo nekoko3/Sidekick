@@ -15,6 +15,8 @@ import {
   validateStringBrank,
   validateStringLength,
 } from "../utils/validation";
+import { Modal } from "../component/Modal";
+import { deleteAccount } from "../api/auth";
 
 type ValiationError = {
   task?: string;
@@ -29,7 +31,11 @@ const TASK_MAX_LENGTH = 50;
 const SCHEDULED_TIME_MIN = 1;
 const SCHEDULED_TIME_MAX = 720;
 
-export const Home = () => {
+type Props = {
+  isLogin: boolean | null;
+  setIsLogin: (login: boolean | null) => void;
+};
+export const Home = ({ isLogin, setIsLogin }: Props) => {
   // タスク名
   const [task, setTask] = useState("");
   // 予定時間
@@ -136,6 +142,39 @@ export const Home = () => {
   /** ブラウザの小窓サポート状況 */
   const supportPiP = useMemo(() => checkSupportPiP(), []);
 
+  /** アカウント削除確認モーダル表示 */
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  /** アカウント削除失敗エラー */
+  const [showDeleteAccountError, setShowDeleteAccountError] = useState(false);
+  const handleOnClickDeleteAccount = useCallback(() => {
+    setShowDeleteModal(true);
+  }, []);
+  const handleOnClickCloseDeleteModal = useCallback(() => {
+    setShowDeleteModal(false);
+    setShowDeleteAccountError(false);
+  }, []);
+
+  /** 削除処理中 */
+  const [isDeleting, setIsDeleting] = useState(false);
+  /** アカウント削除ボタン クリックイベントハンドラ */
+  const handleOnClickDeleteAccountButton = useCallback(async () => {
+    // エラーをリセット
+    setShowDeleteAccountError(false);
+
+    setIsDeleting(true);
+    const response = await deleteAccount();
+    setIsDeleting(false);
+
+    if (response) {
+      // 削除成功したらログイン状態を更新
+      handleOnClickCloseDeleteModal();
+      setIsLogin(false);
+    } else {
+      // 削除失敗したらエラー表示
+      setShowDeleteAccountError(true);
+    }
+  }, [handleOnClickCloseDeleteModal, setIsLogin]);
+
   return (
     <Card>
       <h1>今から何する？</h1>
@@ -182,11 +221,13 @@ export const Home = () => {
       <Button className={styles.button} onClick={handleOnClickStartButton}>
         スタート
       </Button>
-      <span className="supplement-text">
-        ログインすると記録が保存されます。
-        <br />
-        ゲストの記録は1タスク分のみ保存されます。
-      </span>
+      {!isLogin && (
+        <span className="supplement-text">
+          ログインすると記録が保存されます。
+          <br />
+          ゲストの記録は1タスク分のみ保存されます。
+        </span>
+      )}
       <Button
         buttonStyle="outline"
         className={styles.reviewButton}
@@ -194,6 +235,38 @@ export const Home = () => {
       >
         一日の振り返り
       </Button>
+
+      {isLogin && (
+        <button
+          className={`error-text ${styles.deleteAccount}`}
+          onClick={handleOnClickDeleteAccount}
+        >
+          アカウント削除
+        </button>
+      )}
+      <Modal
+        isOpen={showDeleteModal}
+        title="アカウントを削除しますか？"
+        children={
+          <>
+            <p>これまでのタスク記録もすべて削除されます。</p>
+            {showDeleteAccountError && (
+              <span className={`error-text ${styles.deleteAccountError}`}>
+                アカウントの削除を確認できませんでした。
+                <br />
+                ページを再読み込みして、もう一度お試しください。
+              </span>
+            )}
+          </>
+        }
+        onClose={handleOnClickCloseDeleteModal}
+        activeButton={{
+          title: isDeleting ? "削除中..." : "削除する",
+          onClick: handleOnClickDeleteAccountButton,
+          color: "danger",
+          disabled: isDeleting,
+        }}
+      />
     </Card>
   );
 };

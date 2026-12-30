@@ -95,8 +95,8 @@ def get_session_access_token(session_id: str) -> str | None:
     return item.get("access_token")
 
 
-# CookieからユーザーIDを取得
-def get_authenticated_user_id(event) -> str | None:
+# CookieからユーザーIDとアクセストークンを取得
+def get_authenticated_user(event):
     # CookieからsessionID取得
     try:
         cookie = get_cookie(event).get(SESSION_ID_NAME)
@@ -113,7 +113,21 @@ def get_authenticated_user_id(event) -> str | None:
         return None
 
     # アクセストークンからCognitoに問い合わせてユーザーIDを取得
-    return fetch_user_id(access_token)
+    user_id = fetch_user_id(access_token)
+
+    # ユーザーIDとアクセストークンを返却
+    return user_id, access_token
+
+
+# CookieからユーザーIDを取得
+def get_authenticated_user_id(event) -> str | None:
+    # Cookieからユーザー情報を取得
+    user = get_authenticated_user(event)
+    if user is None:
+        return None
+
+    # ユーザーID(0)だけを返却
+    return user[0]
 
 
 # セッションIDを削除する

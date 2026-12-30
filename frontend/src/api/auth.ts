@@ -100,3 +100,17 @@ export const logout = async () => {
     return true;
   }
 };
+
+/** アカウント削除API */
+export const deleteAccount = async () => {
+  try {
+    const response = await fetch("/auth/account", {
+      method: "DELETE",
+    });
+
+    // 204の時だけ削除成功とみなす
+    return response.status === 204;
+  } catch {
+    return false;
+  }
+};

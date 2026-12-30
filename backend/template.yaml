@@ -76,6 +76,7 @@ Resources:
         - openid
         - email
         - profile
+        - aws.cognito.signin.user.admin
       CallbackURLs:
         - !Ref FrontendCallbackUrl
         - !Sub "${FrontendOrigin}/auth/callback"
@@ -212,6 +213,14 @@ Resources:
             ApiId: !Ref SidekickApi
             Path: /auth/logout
             Method: post
+            Auth:
+              Authorizer: NONE
+        AuthDeleteAccount:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SidekickApi
+            Path: /auth/account
+            Method: delete
             Auth:
               Authorizer: NONE
         CreateTask:
