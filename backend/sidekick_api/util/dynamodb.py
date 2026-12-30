@@ -20,3 +20,30 @@ def get_daily_tasks(user_id: str, date: date):
         ConsistentRead=True,
     )
     return response["Items"]
+
+
+# ユーザーIDを指定して全日分のタスクを削除
+def delete_all_user_tasks(user_id: str):
+    table = get_table("TASKS_TABLE_NAME")
+
+    response = table.query(
+        KeyConditionExpression=(Key("userId").eq(user_id)),
+        ConsistentRead=True,
+    )
+    delete_user_tasks(user_id, response["Items"])
+
+    # 続きがあればその分追加で取得する
+    while response.get("LastEvaluatedKey"):
+        response = table.query(
+            KeyConditionExpression=(Key("userId").eq(user_id)),
+            ConsistentRead=True,
+            ExclusiveStartKey=response["LastEvaluatedKey"],
+        )
+        delete_user_tasks(user_id, response["Items"])
+
+
+# ユーザーIDとタスク（複数）を指定して、指定されたタスクを全て削除する
+def delete_user_tasks(user_id: str, tasks):
+    table = get_table("TASKS_TABLE_NAME")
+    for task in tasks:
+        table.delete_item(Key={"userId": user_id, "taskKey": task["taskKey"]})

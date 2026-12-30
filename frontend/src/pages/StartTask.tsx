@@ -119,24 +119,35 @@ export const StartTask = () => {
     if (!activeTask) return;
 
     // localStorageにタスク完了時間を保持
-    const newActiveTask = {
+    let newActiveTask = {
       ...activeTask,
       finishedAt: new Date().toISOString(),
       finishTime: finishTime.toISOString(),
       records,
     };
-    localStorage.setItem(ACTIVE_TASK_KEY, JSON.stringify(newActiveTask));
 
     // ログインしていればDBにも保存
     let saveStatus: SAVE_STATUS_TYPE = "local-only";
     const isLogin = await loadAuthSession();
-    if (isLogin) {
+    if (isLogin === true) {
       const result = await saveTasks(newActiveTask);
       if (!result) {
         console.error("タスクの保存に失敗しました");
       }
       saveStatus = result === true ? "saved" : "failed";
+    } else if (isLogin === false) {
+      // 未ログインの時であれば未保存フラグを立てる
+      newActiveTask = {
+        ...newActiveTask,
+        pendingTransfer: true,
+      };
+    } else {
+      // ログイン状況取得APIに失敗した場合はステータスだけ変更
+      saveStatus = "failed";
     }
+
+    // localStorageに保存
+    localStorage.setItem(ACTIVE_TASK_KEY, JSON.stringify(newActiveTask));
 
     // PiPを閉じる
     pipWindow?.close();

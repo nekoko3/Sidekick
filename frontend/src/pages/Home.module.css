@@ -21,3 +21,16 @@
 .reviewButton {
   margin-top: 24px;
 }
+
+.deleteAccount {
+  background: none;
+  border: none;
+  margin-top: 24px;
+  cursor: pointer;
+}
+
+.deleteAccountError {
+  display: block;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}

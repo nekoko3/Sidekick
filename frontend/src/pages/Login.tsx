@@ -3,7 +3,7 @@ import { Button } from "../component/Button";
 import { Card } from "../component/Card";
 import styles from "./Login.module.css";
 import { useCallback, useMemo, useState } from "react";
-import { HOME } from "../RoutePath";
+import { HOME, LOGIN_COMPLETE } from "../RoutePath";
 import { AiFillEye, AiFillEyeInvisible } from "react-icons/ai";
 import { VerticalInput } from "../component/VerticalInput";
 import { GoogleLoginButton } from "../component/GoogleLoginButton";
@@ -151,7 +151,8 @@ export const Login = () => {
     } else if (response.result === "error" && response.error) {
       setError({ register: response.error });
     } else if (response.result === "success") {
-      navigate(HOME);
+      // ログイン成功したので、complete画面に遷移
+      navigate(LOGIN_COMPLETE, { replace: true });
     }
   }, [
     email,

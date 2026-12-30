@@ -1,27 +1,20 @@
-import { Link, useLocation } from "react-router";
+import { Link } from "react-router";
 import styles from "./Header.module.css";
 import { HOME, LOGIN } from "../RoutePath";
-import { useCallback, useEffect, useState } from "react";
-import { loadAuthSession, logout } from "../api/auth";
+import { useCallback } from "react";
+import { logout } from "../api/auth";
 
-export const Header = () => {
-  // 画面URLパス
-  const { pathname } = useLocation();
-
-  /** ログイン状態 */
-  const [isLogin, setIsLogin] = useState<boolean | null>(null);
-
-  // 画面のURLパスが変わるたびにログイン状態を取得する
-  useEffect(() => {
-    loadAuthSession().then((login) => setIsLogin(login));
-  }, [pathname]);
-
+type Props = {
+  isLogin: boolean | null;
+  setIsLogin: (login: boolean | null) => void;
+};
+export const Header = ({ isLogin, setIsLogin }: Props) => {
   /** ログアウトボタン クリックイベントハンドラ */
   const handleOnClickLogout = useCallback(async () => {
     // ログアウト処理を行い、成功・失敗にかかわらずログアウト状態に設定
     await logout();
     setIsLogin(false);
-  }, []);
+  }, [setIsLogin]);
 
   return (
     <header className={styles.header}>

@@ -1,0 +1,13 @@
+.wrapper {
+  border: none;
+  border-radius: 8px;
+}
+
+.title {
+  margin-top: 0;
+}
+
+.buttonWrapper {
+  display: flex;
+  gap: 8px;
+}

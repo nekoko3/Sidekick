@@ -16,6 +16,7 @@ from auth.sessions import (
 from auth.cognito import (
     build_google_login_url,
     confirm_sign_up,
+    delete_user,
     exchange_code_for_access_token,
     login,
     sign_up,
@@ -27,6 +28,7 @@ from auth.validation import (
     check_validate_auth_email_pass_login,
     check_validate_auth_register,
 )
+from util.dynamodb import delete_all_user_tasks
 
 
 # GET /auth/login
@@ -81,7 +83,7 @@ def handle_auth_callback(event):
     session_id = create_authenticated_session(access_token, expires_in)
     return {
         "statusCode": 302,
-        "headers": {**headers, "Location": "/"},
+        "headers": {**headers, "Location": "/login/complete"},
         "cookies": [
             f"{SESSION_ID_NAME}={session_id}; Max-Age={expires_in}; Path=/; HttpOnly; Secure; SameSite=Lax",
             f"{LOGIN_COOKIE_NAME}=; Max-Age=0; Path=/auth/callback; HttpOnly; Secure; SameSite=Lax",
@@ -202,6 +204,26 @@ def handle_auth_email_pass_login(event):
 
 # POST /auth/logout
 def handle_auth_logout(event):
+    delete_authenticated_session(event)
+
+    return {
+        "statusCode": 204,
+        "cookies": [
+            f"{SESSION_ID_NAME}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax"
+        ],
+        "body": "",
+    }
+
+
+# DLETE /auth/account
+def handle_auth_delete_account(user_id: str, access_token: str, event):
+    # ユーザーIDを指定して全日分のタスクを削除
+    delete_all_user_tasks(user_id)
+
+    # Cognitoアカウントを削除
+    delete_user(access_token)
+
+    # ログイン情報を削除
     delete_authenticated_session(event)
 
     return {

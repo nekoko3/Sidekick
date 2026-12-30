@@ -11,7 +11,7 @@ def build_google_login_url(state: str, code_challenge: str) -> str:
             "client_id": os.environ["COGNITO_CLIENT_ID"],
             "redirect_uri": os.environ["COGNITO_CALLBACK_URL"],
             "response_type": "code",
-            "scope": "openid email profile",
+            "scope": "openid email profile aws.cognito.signin.user.admin",
             "identity_provider": "Google",
             "state": state,
             "code_challenge": code_challenge,
@@ -81,3 +81,9 @@ def login(email, password):
         AuthParameters={"USERNAME": email, "PASSWORD": password},
     )
     return result
+
+
+# ログイン中アカウントを削除
+def delete_user(access_token: str):
+    client = boto3.client("cognito-idp")
+    client.delete_user(AccessToken=access_token)
