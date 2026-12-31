@@ -1,5 +1,8 @@
 # Sidekick
 
+https://github.com/user-attachments/assets/623611f6-e337-43fb-af5f-bb636ed498cf
+
+
 ## 前提条件
 以下のバージョンでの開発環境で動作確認しています。
 - Node.js 24.22.1
@@ -29,7 +32,6 @@ npm run dev
 cd backend
 docker compose up -d
 ```
-
 
 2. backend配下で以下を実行する
 
