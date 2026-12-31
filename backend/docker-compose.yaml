@@ -1,0 +1,24 @@
+name: sidekick
+
+services:
+  db:
+    image: amazon/dynamodb-local:latest
+    working_dir: /home/dynamodblocal
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "./data"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./docker/dynamodb:/home/dynamodblocal/data
+
+  db-init:
+    image: public.ecr.aws/lambda/python:3.12
+    entrypoint: ["python3", "-u", "/init-db.py"]
+    depends_on:
+      - db
+    volumes:
+      - ./docker/init-db.py:/init-db.py:ro
+
+networks:
+  default:
+    # SAMの --docker-network で指定するネットワーク
+    name: sidekick-local

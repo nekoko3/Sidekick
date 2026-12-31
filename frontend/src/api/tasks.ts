@@ -39,7 +39,11 @@ export const getDailyReviewTask = async (
       return { status: "error" };
     }
 
-    const tasks: ReviewTask[] = await response.json();
+    const tasks = await response.json();
+    if (!Array.isArray(tasks)) {
+      return { status: "error" };
+    }
+
     return { status: "success", tasks };
   } catch {
     console.error("1日分のタスク取得に失敗しました");

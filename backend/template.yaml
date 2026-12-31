@@ -141,6 +141,7 @@ Resources:
       # DynamoDBのテーブル名を渡す
       Environment:
         Variables:
+          AWS_ENDPOINT_URL_DYNAMODB: ""
           AUTH_SESSIONS_TABLE_NAME: !Ref SidekickAuthSessionsTable
           COGNITO_LOGIN_BASE_URL: !Sub "https://${CognitoDomainPrefix}.auth.${AWS::Region}.amazoncognito.com"
           COGNITO_CLIENT_ID: !Ref SidekickUserPoolClient
